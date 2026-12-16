@@ -17,7 +17,7 @@ def convert_KEPLER(file_obj):
     column_names = [key.strip() for key in column_names.split("  ") if key]
 
     # Identify the required variables (radius, density, temperature, radial velocity,
-    #                                  electron fraction, pressure, and angular velocity)
+    #                                  electron fraction, pressure, angular velocity, and mean mass number)
     keys = [
         "cell outer radius",
         "cell density",
@@ -25,7 +25,8 @@ def convert_KEPLER(file_obj):
         "cell outer velocity",
         "cell Y_e",
         "cell pressure",
-        "cell angular velocity"
+        "cell angular velocity",
+        "cell A_bar"
     ]
     target_cols = [column_names.index(key) for key in keys]
 
@@ -72,7 +73,7 @@ def convert_MESA(file_obj):
     column_names = file_obj.readline().strip().split()
 
     # Identify the required variables (radius, density, temperature, radial velocity,
-    #                                  electron fraction, pressure, and angular velocity)
+    #                                  electron fraction, pressure, angular velocity, and mean mass number)
     keys = [
         "logR",
         "density",
@@ -80,7 +81,8 @@ def convert_MESA(file_obj):
         "velocity",
         "ye",
         "pressure",
-        "omega"
+        "omega",
+        "abar"
     ]
     target_cols = [column_names.index(key) for key in keys]
 
@@ -142,9 +144,10 @@ if __name__ == "__main__":
     data_GAMER = data_GAMER[mask]
 
     # Write GAMER-formatted header
-    fmt = "{:>21s}" + "{:>25s}" * 6
-    header_GAMER  = fmt.format("radius", "density",  "temperature", "radial velocity", "ye",  "pressure", "omega"  ) + "\n"
-    header_GAMER += fmt.format("[cm]",   "[g/cm^3]", "[K]",         "[cm/s]",          "[1]", "[bar]",    "[rad/s]")
+    # --> the mean mass number (Abar) is only used by the hybrid EoS
+    fmt = "{:>21s}" + "{:>25s}" * 7
+    header_GAMER  = fmt.format("radius", "density",  "temperature", "radial velocity", "ye",  "pressure", "omega",   "Abar") + "\n"
+    header_GAMER += fmt.format("[cm]",   "[g/cm^3]", "[K]",         "[cm/s]",          "[1]", "[bar]",    "[rad/s]", "[1]" )
     header_GAMER  = metadata + header_GAMER
 
     # Write data to the text file
