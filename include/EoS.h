@@ -52,7 +52,13 @@ struct EoS_t
 
 // table pointers
    void **Table;
+
+#  if ( EOS == EOS_HELMHOLTZ )
+   int    Helm_Imax;
+   int    Helm_Jmax;
 #  endif
+
+#  endif // if ( MODEL == HYDRO )
 
 }; // struct EoS_t
 

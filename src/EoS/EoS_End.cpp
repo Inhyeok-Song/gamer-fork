@@ -11,6 +11,8 @@
 // nothing to do
 #elif ( EOS == EOS_NUCLEAR )
 void EoS_End_Nuclear();
+#elif ( EOS == EOS_HELMHOLTZ )
+void EoS_End_Helmholtz();
 #elif ( EOS == EOS_COSMIC_RAY )
 // nothing to do
 #endif // # EOS
@@ -45,6 +47,8 @@ void EoS_End()
 // nothing to do
 #  elif ( EOS == EOS_NUCLEAR )
    EoS_End_Ptr = EoS_End_Nuclear;
+#  elif ( EOS == EOS_HELMHOLTZ )
+   EoS_End_Ptr = EoS_End_Helmholtz;
 #  elif ( EOS == EOS_COSMIC_RAY )
 // nothing to do
 #  elif ( EOS == EOS_TAUBMATHEWS )

@@ -363,6 +363,11 @@ void Init_Load_Parameter()
    ReadPara->Add( "NUC_INT_SCHEME_MAIN",        &NUC_INT_SCHEME_MAIN,             1,               1,             2              );
    ReadPara->Add( "NUC_INT_SCHEME_AUX",         &NUC_INT_SCHEME_AUX,              1,               1,             2              );
 #  endif
+#  if ( EOS == EOS_HELMHOLTZ )
+   ReadPara->Add( "HELM_TABLE",                  HELM_TABLE,                      Useless_str,     Useless_str,   Useless_str    );
+   ReadPara->Add( "HELM_IMAX",                  &EoS.Helm_Imax,                   541,             2,             NoMax_int      );
+   ReadPara->Add( "HELM_JMAX",                  &EoS.Helm_Jmax,                   201,             2,             NoMax_int      );
+#  endif
    ReadPara->Add( "MINMOD_COEFF",               &MINMOD_COEFF,                    1.5,             1.0,           2.0            );
    ReadPara->Add( "MINMOD_MAX_ITER",            &MINMOD_MAX_ITER,                   0,               0,           NoMax_int      );
    ReadPara->Add( "OPT__LR_LIMITER",            &OPT__LR_LIMITER,             LR_LIMITER_DEFAULT, -1,             7              );

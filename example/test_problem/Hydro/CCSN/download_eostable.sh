@@ -46,3 +46,17 @@ FILE=Hempel_SFHoEOS_222r_180t_60y_v1.1_180e_180s_180p_v1.h5.gz
 TOKEN=1g1J9ebH15TeYNzmuwujnxZUpRN1AZCBF
 gdown $TOKEN
 gzip -d $FILE
+
+
+## Table for the Helmholtz EoS (EOS_HELMHOLTZ)
+## --> Available at https://cococubed.com/code_pages/eos.shtml (Timmes & Swesty 2000)
+## --> Resolution: (imax, jmax) = (541, 201), consistent with the default HELM_IMAX and HELM_JMAX
+## --> Checksum of helm_table.dat:
+##     --> MD5 : b1f27809585c3fa96f931841f11f5a38
+##         SHA1: 3369b39ffe54dd132d82b11b9374d68cde4afaa3
+SRC=https://cococubed.com/codes/eos
+FILE=helmholtz.tbz
+curl $SRC/$FILE -o $FILE
+tar xjf $FILE helmholtz/helm_table.dat
+mv helmholtz/helm_table.dat .
+rm -rf helmholtz $FILE

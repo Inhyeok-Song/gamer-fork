@@ -154,7 +154,7 @@ void YT_Inline()
    FieldList[EoSIdx + 1].field_unit         = "code_mass / (code_length*code_time**2)";
    FieldList[EoSIdx + 1].field_display_name = "Pressure";
 
-#  if   ( EOS == EOS_NUCLEAR )
+#  if   ( EOS == EOS_NUCLEAR  ||  EOS == EOS_HELMHOLTZ )
    FieldList[EoSIdx + 2].field_unit         = "code_mass*code_length**(2) / (code_temperature*code_time**(2))";
 #  elif ( EOS == EOS_GAMMA  ||  EOS == EOS_COSMIC_RAY )
    char EntropyUnit[100];

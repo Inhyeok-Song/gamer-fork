@@ -25,6 +25,9 @@ const Riemann_t
 #if ( EOS == EOS_NUCLEAR )
   ,NUCLEAR1       = 12
   ,NUCLEAR2       = 13
+#elif ( EOS == EOS_HELMHOLTZ )
+  ,HELMHOLTZ1     = 12
+  ,HELMHOLTZ2     = 13
 #endif
   ,USER_DEFINED   = 14
   ;
@@ -54,9 +57,13 @@ static double    Riemann_MagL_T2;      // left-state transverse B field 2
 static double    Riemann_MagR_T1;      // right-state transverse B field 1
 static double    Riemann_MagR_T2;      // right-state transverse B field 2
 #endif
-#if ( EOS == EOS_NUCLEAR )
+#if ( EOS == EOS_NUCLEAR  ||  EOS == EOS_HELMHOLTZ )
 static double    Riemann_YeL;          // left-state  electron fraction
 static double    Riemann_YeR;          // right-state electron fraction
+#endif
+#if ( EOS == EOS_HELMHOLTZ )
+static double    Riemann_AbarL;        // left-state  mean mass number
+static double    Riemann_AbarR;        // right-state mean mass number
 #endif
 // =======================================================================================
 
@@ -161,6 +168,14 @@ void LoadInputTestProb( const LoadParaMode_t load_mode, ReadPara_t *ReadPara, HD
    LOAD_PARA( load_mode, "Riemann_MagL_T2",   &Riemann_MagL_T2,        __DBL_MAX__, -__DBL_MAX__,      __DBL_MAX__       );
    LOAD_PARA( load_mode, "Riemann_MagR_T1",   &Riemann_MagR_T1,        __DBL_MAX__, -__DBL_MAX__,      __DBL_MAX__       );
    LOAD_PARA( load_mode, "Riemann_MagR_T2",   &Riemann_MagR_T2,        __DBL_MAX__, -__DBL_MAX__,      __DBL_MAX__       );
+#  endif
+#  if ( EOS == EOS_HELMHOLTZ )
+   LOAD_PARA( load_mode, "Riemann_YeL",       &Riemann_YeL,            0.5,          Eps_double,       1.0               );
+   LOAD_PARA( load_mode, "Riemann_YeR",       &Riemann_YeR,            0.5,          Eps_double,       1.0               );
+#  endif
+#  if ( EOS == EOS_HELMHOLTZ )
+   LOAD_PARA( load_mode, "Riemann_AbarL",     &Riemann_AbarL,          4.0,          1.0,              NoMax_double      );
+   LOAD_PARA( load_mode, "Riemann_AbarR",     &Riemann_AbarR,          4.0,          1.0,              NoMax_double      );
 #  endif
 
 } // FUNCTION : LoadInputTestProb
@@ -343,6 +358,30 @@ void SetParameter()
 #                           endif
                             sprintf( Riemann_Name, "nuclear EoS case 2" );
                             break;
+
+#     elif ( EOS == EOS_HELMHOLTZ )
+//    states are set by temperature and the pressures are computed from the Helmholtz EoS
+//    --> case 1: rho/T = 1.0e7/3.0e9 (Ye/Abar = 0.50/28) | 1.0e6/1.0e9 (Ye/Abar = 0.50/16)
+//    --> case 2: rho/T = 1.0e9/8.0e9 (Ye/Abar = 0.46/56) | 1.0e7/2.0e9 (Ye/Abar = 0.50/28)
+      case HELMHOLTZ1     : Riemann_RhoL = 1.0e7/UNIT_D;  Riemann_VelL = 0.0/UNIT_V;  Riemann_PreL = 1.766550e+24/UNIT_P;  Riemann_VelL_T1 = 0.0/UNIT_V;  Riemann_VelL_T2 = 0.0/UNIT_V;
+                            Riemann_RhoR = 1.0e6/UNIT_D;  Riemann_VelR = 0.0/UNIT_V;  Riemann_PreR = 5.731853e+22/UNIT_P;  Riemann_VelR_T1 = 0.0/UNIT_V;  Riemann_VelR_T2 = 0.0/UNIT_V;
+                            Riemann_YeL   = 0.5;
+                            Riemann_YeR   = 0.5;
+                            Riemann_AbarL = 28.0;
+                            Riemann_AbarR = 16.0;
+                            Riemann_EndT  = 5.0e-3/UNIT_T;
+                            sprintf( Riemann_Name, "Helmholtz EoS case 1" );
+                            break;
+
+      case HELMHOLTZ2     : Riemann_RhoL = 1.0e9/UNIT_D;  Riemann_VelL = 0.0/UNIT_V;  Riemann_PreL = 5.249317e+26/UNIT_P;  Riemann_VelL_T1 = 0.0/UNIT_V;  Riemann_VelL_T2 = 0.0/UNIT_V;
+                            Riemann_RhoR = 1.0e7/UNIT_D;  Riemann_VelR = 0.0/UNIT_V;  Riemann_PreR = 1.251069e+24/UNIT_P;  Riemann_VelR_T1 = 0.0/UNIT_V;  Riemann_VelR_T2 = 0.0/UNIT_V;
+                            Riemann_YeL   = 0.46;
+                            Riemann_YeR   = 0.5;
+                            Riemann_AbarL = 56.0;
+                            Riemann_AbarR = 28.0;
+                            Riemann_EndT  = 2.0e-3/UNIT_T;
+                            sprintf( Riemann_Name, "Helmholtz EoS case 2" );
+                            break;
 #     endif
 
       case USER_DEFINED   : sprintf( Riemann_Name, "user-defined" );
@@ -483,9 +522,13 @@ void SetGridIC( real fluid[], const double x, const double y, const double z, co
    const double aVT2 = 0.5*( Riemann_VelR_T2 + Riemann_VelL_T2 );
    const double dPre = 0.5*( Riemann_PreR    - Riemann_PreL    );
    const double aPre = 0.5*( Riemann_PreR    + Riemann_PreL    );
-#  if ( EOS == EOS_NUCLEAR )
+#  if ( EOS == EOS_NUCLEAR  ||  EOS == EOS_HELMHOLTZ )
    const double dYe  = 0.5*( Riemann_YeR     - Riemann_YeL     );
    const double aYe  = 0.5*( Riemann_YeR     + Riemann_YeL     );
+#  endif
+#  if ( EOS == EOS_HELMHOLTZ )
+   const double dSY  = 0.5*( 1.0/Riemann_AbarR - 1.0/Riemann_AbarL );
+   const double aSY  = 0.5*( 1.0/Riemann_AbarR + 1.0/Riemann_AbarL );
 #  endif
 
    Prim[ DENS      ] = (real)(aRho + dRho*Tanh);
@@ -495,6 +538,9 @@ void SetGridIC( real fluid[], const double x, const double y, const double z, co
    Prim[ ENGY      ] = (real)(aPre + dPre*Tanh); // pressure
 #  ifdef YE
    Prim[ YE        ] = (real)(aYe  + dYe *Tanh );
+#  endif
+#  ifdef SUMY
+   Prim[ SUMY      ] = (real)(aSY  + dSY *Tanh );
 #  endif
 #  ifdef TEMP_IG
    Prim[ TEMP_IG   ] = -1.0; // use the default temperature guess of 1 MeV in the Nuclear EoS; it will later be overwritten by EoS_DensEint2Temp_CPUPtr()
@@ -514,6 +560,9 @@ void SetGridIC( real fluid[], const double x, const double y, const double z, co
    Pres               = Prim[ ENGY      ];
 #  ifdef YE
    fluid[ YE        ] = Prim[ YE        ]*fluid[DENS];
+#  endif
+#  ifdef SUMY
+   fluid[ SUMY      ] = Prim[ SUMY      ]*fluid[DENS];
 #  endif
 #  ifdef TEMP_IG
    fluid[ TEMP_IG   ] = Prim[ TEMP_IG   ];

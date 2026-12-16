@@ -366,6 +366,9 @@ char NUC_TABLE[MAX_STRING];
 Nuc_IntScheme_t NUC_INT_SCHEME_AUX;
 Nuc_IntScheme_t NUC_INT_SCHEME_MAIN;
 #endif
+#if ( EOS == EOS_HELMHOLTZ )
+char HELM_TABLE[MAX_STRING];
+#endif
 #endif // HYDRO
 
 // (2-10) source terms

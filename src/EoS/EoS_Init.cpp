@@ -13,6 +13,8 @@ void EoS_Init_Isothermal();
 void EoS_Init_TaubMathews();
 #elif ( EOS == EOS_NUCLEAR )
 void EoS_Init_Nuclear();
+#elif ( EOS == EOS_HELMHOLTZ )
+void EoS_Init_Helmholtz();
 #elif ( EOS == EOS_COSMIC_RAY )
 void EoS_Init_GammaCR();
 #endif // # EOS
@@ -72,6 +74,8 @@ void EoS_Init()
    EoS_Init_Ptr = EoS_Init_TaubMathews;
 #  elif ( EOS == EOS_NUCLEAR )
    EoS_Init_Ptr = EoS_Init_Nuclear;
+#  elif ( EOS == EOS_HELMHOLTZ )
+   EoS_Init_Ptr = EoS_Init_Helmholtz;
 #  elif ( EOS == EOS_COSMIC_RAY )
    EoS_Init_Ptr = EoS_Init_GammaCR;
 #  endif // # EOS
