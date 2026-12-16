@@ -236,7 +236,7 @@ static real EoS_DensEint2Pres_Nuclear( const real Dens_Code, const real Eint_Cod
 
    int  Mode      = NUC_MODE_ENGY;
    real Dens_CGS  = Dens_Code * Dens2CGS;
-   real sEint_CGS = ( Eint_Code / Dens_Code ) * sEint2CGS - EnergyShift;
+   real sEint_CGS = ( Eint_Code / Dens_Code ) * sEint2CGS;
    real Ye        = Passive_Code[ YE - NCOMP_FLUID ] / Dens_Code;
    int  Err       = NULL_INT;
 
@@ -405,7 +405,7 @@ static real EoS_DensPres2Eint_Nuclear( const real Dens_Code, const real Pres_Cod
    if ( Err )   for (int i=0; i<NTarget+1; i++)   Out[i] = NAN;
 
    const real sEint_CGS = Out[0];
-   const real Eint_Code = (  ( sEint_CGS + EnergyShift ) * sEint2Code  ) * Dens_Code;
+   const real Eint_Code = ( sEint_CGS * sEint2Code ) * Dens_Code;
 
 
 // final check
@@ -822,7 +822,7 @@ static void EoS_General_Nuclear( const int Mode, real Out[], const real In_Flt[]
 #        endif // GAMER_DEBUG
 
 
-         real sEint_CGS = ( Eint_Code / Dens_Code ) * sEint2CGS - EnergyShift;
+         real sEint_CGS = ( Eint_Code / Dens_Code ) * sEint2CGS;
 
 //       check floating-point overflow
 #        ifdef GAMER_DEBUG
@@ -981,7 +981,7 @@ static void EoS_General_Nuclear( const int Mode, real Out[], const real In_Flt[]
          {
 #           if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
 
-            Out[i]  = (  ( Out[i] + EnergyShift ) * sEint2Code  ) * Dens_Code;
+            Out[i]  = ( Out[i] * sEint2Code ) * Dens_Code;
 
 #           ifdef GAMER_DEBUG
             if (  Hydro_IsUnphysical_Single( Out[i], "output internal energy density",
@@ -1028,7 +1028,7 @@ static void EoS_General_Nuclear( const int Mode, real Out[], const real In_Flt[]
 
 #  else
 
-   Out[NTarget]  = (  ( Out[NTarget] + EnergyShift ) * sEint2Code  ) * Dens_Code;
+   Out[NTarget]  = ( Out[NTarget] * sEint2Code ) * Dens_Code;
 
 #  ifdef GAMER_DEBUG
    if (  Hydro_IsUnphysical_Single( Out[NTarget], "output internal energy density",
