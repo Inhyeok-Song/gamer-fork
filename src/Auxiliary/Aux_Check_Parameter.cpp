@@ -911,6 +911,10 @@ void Aux_Check_Parameter()
 #     elif ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
       if ( !OPT__RESET_FLUID )
          Aux_Error( ERROR_INFO, "ERROR : must enable OPT__RESET_FLUID for nucelar EoS table type NUC_TABLE_MODE_TEMP !!\n" );
+#     elif ( NUC_TABLE_MODE == NUC_TABLE_MODE_ENGY)
+#        ifdef HYBRID_EOS
+#           error : ERROR : HYBRID_EOS does not support NUC_TABLE_MODE_ENGY !!
+#        endif
 #     endif
 #     if ( !defined NUC_EOS_SOLVER )
 #        error : ERROR : must enable NUC_EOS_SOLVER for EOS_NUCLEAR !!
@@ -923,6 +927,10 @@ void Aux_Check_Parameter()
 #        endif
 #     endif
 #  endif // if ( EOS == EOS_NUCLEAR )
+
+#  if ( defined HYBRID_EOS  &&  EOS != EOS_NUCLEAR )
+#     error : ERROR : HYBRID_EOS must work with EOS_NUCLEAR !!
+#  endif
 
 #  if ( EOS == EOS_COSMIC_RAY  &&  !defined COSMIC_RAY )
 #     error : ERROR : must enable COSMIC_RAY for EOS_COSMIC_RAY !!

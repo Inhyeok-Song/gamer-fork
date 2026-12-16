@@ -5,6 +5,7 @@ Disable:
 
 EOS    : EOS_GAMMA   (Migration test)
          EOS_NUCLEAR (CCSN)
+         [HYBRID_EOS] (CCSN, optional; enabled by --eos=HYBRID_NUC_HEL, see Note 5)
 
 Default Setup:
 ========================================
@@ -50,6 +51,24 @@ Note:
                                  the CCSN center, various shock radii, and additional neutrino leakage information
        Record__QuadMom_2nd     : Record the second-order time derivatives of the mass quadrupole moments
 
+5. Optional hybrid nuclear-Helmholtz EoS:
+   --> Free-energy blend of the nuclear EoS table and the Helmholtz EoS (Timmes & Swesty 2000):
+       nuclear EoS alone above HELM_DENS_TRANS or HELM_TEMP_TRANS,
+       Helmholtz EoS alone below HELM_DENS_STOP and HELM_TEMP_STOP, and a smooth blend in between
+       --> Extends the nuclear EoS to the low-density and low-temperature outer layers of the progenitor
+   --> Compilation: --eos=HYBRID_NUC_HEL --nuc_table=TEMP --nuc_solver=ORIG [--neutrino=LIGHTBULB/LEAKAGE]
+       (compiled as EOS_NUCLEAR plus HYBRID_EOS)
+       --> LEAKAGE: the leakage rays (SRC_LEAKAGE_RADIUSMAX) must stay within the nuclear EoS table,
+           which holds for the default 3.0e8 cm in `IC/s20_WH2007`
+   --> Runtime parameters in Input__Parameter:
+       HELM_TABLE, HELM_IMAX, HELM_JMAX                                 : Helmholtz EoS table (see `download_eostable.sh`)
+       HELM_DENS_TRANS, HELM_DENS_STOP, HELM_TEMP_TRANS, HELM_TEMP_STOP : blend zone [5.0e6, 5.0e5 g/cm^3, 0.4, 0.2 MeV]
+   --> The inverse mean mass number SumY (=1/Abar) is advected as a passive scalar
+       --> Initialized from the Abar column (column index 7) of CCSN_Prof_File, which is available in `IC/s20_WH2007`
+       --> Other runs must restart from a snapshot that stores SumY (e.g., a hybrid core-collapse run)
+   --> Additional record file:
+       Record__HybridEoS : Energy and entropy offsets of the Helmholtz EoS fitted at start-up to match the nuclear EoS in the blend zone
+
 
 Directory and File Descriptions:
 ========================================
@@ -61,6 +80,7 @@ Directory and File Descriptions:
 
    (2) Core-collapse phase:
        s20_WH2007                  : 20-solar-mass progenitor model from Woosley & Heger (2007)
+                                     (including the Abar column required by the hybrid EoS)
        s40_WH2007                  : 40-solar-mass progenitor model from Woosley & Heger (2007)
 
    (3) Postbounce phase:
@@ -76,6 +96,7 @@ Directory and File Descriptions:
 3. `python_script`: Python scripts for generating initial conditions and visualizations
 
        convert_progenitor_ic.py   : Convert progenitor files (KEPLER and MESA) into the format required by GAMER
+                                    (including the Abar column for the hybrid EoS)
        gen_vec_pot.py             : Read runtime parameters from Input_Parameter and Input_TestProb
                                     and generate the magnetic vector potential (B_IC).
                                     Deprecated; use OPT__INIT_BFIELD_BYVECPOT = 2 instead

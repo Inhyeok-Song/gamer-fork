@@ -27,8 +27,9 @@ extern double CCSN_Leakage_RadNS[NType_Neutrino];
 
 
 GPU_DEVICE
-void Src_Leakage_ComputeLeak( const real Dens_Code, const real Temp_Kelv, const real Ye, const real chi[], const real tau[],
-                              const real Heat_Flux[], const real *Heat_ERms, const real *Heat_EAve,
+void Src_Leakage_ComputeLeak( const real Dens_Code, const real Temp_Kelv, const real Ye, const real SumY,
+                              const real chi[], const real tau[], const real Heat_Flux[],
+                              const real *Heat_ERms, const real *Heat_EAve,
                               real *dEdt, real *dYedt, real *Lum, real *Heat, real *NetHeat,
                               const bool NuHeat, const real NuHeat_Fac, const real UNIT_D, const EoS_t *EoS );
 
@@ -55,6 +56,7 @@ real Compute_FermiIntegral( const int Order, const real eta );
 //                            --> Density     : in code unit
 //                            --> Temperature : in Kelvin
 //                            --> Ye          : dimensionless
+//                            --> SumY        : dimensionless (HYBRID_EOS only)
 //                Edge      : Edge of bins in the radial direction in code unit
 //                NRadius   : Number of bins in the radial    direction
 //                NTheta    : Number of bins in the polar     direction
@@ -118,7 +120,7 @@ void Src_Leakage_ComputeTau( Profile_t *Ray[], double *Edge,
    double RadNS[NType_Neutrino] = { 0.0 };
 
    long   **NCell=NULL;
-   real   **Dens_Code=NULL, **Temp_Kelv=NULL, **Ye=NULL, **Eint_Code=NULL;
+   real   **Dens_Code=NULL, **Temp_Kelv=NULL, **Ye=NULL, **SumY=NULL, **Eint_Code=NULL;
    real   **dEdt=NULL, **dYedt=NULL;
    double **Dens_CGS=NULL, **Temp_MeV=NULL;
    double **x_h=NULL, **x_n=NULL, **x_p=NULL, **abar=NULL, **zbar=NULL;
@@ -133,6 +135,7 @@ void Src_Leakage_ComputeTau( Profile_t *Ray[], double *Edge,
    Aux_AllocateArray2D( Dens_Code,        NT, NRadius );
    Aux_AllocateArray2D( Temp_Kelv,        NT, NRadius );
    Aux_AllocateArray2D( Ye,               NT, NRadius );
+   Aux_AllocateArray2D( SumY,             NT, NRadius );
    Aux_AllocateArray2D( Eint_Code,        NT, NRadius );
    Aux_AllocateArray2D( Dens_CGS,         NT, NRadius );
    Aux_AllocateArray2D( Temp_MeV,         NT, NRadius );
@@ -230,6 +233,11 @@ void Src_Leakage_ComputeTau( Profile_t *Ray[], double *Edge,
             Dens_Code[TID][i] = Ray[0]->Data [Idx];
             Temp_Kelv[TID][i] = Ray[1]->Data [Idx];
             Ye       [TID][i] = Ray[2]->Data [Idx];
+#           ifdef HYBRID_EOS
+            SumY     [TID][i] = Ray[3]->Data [Idx];
+#           else
+            SumY     [TID][i] = NULL_REAL;
+#           endif
 
             Dens_CGS [TID][i] = Dens_Code[TID][i] * UNIT_D;
             Temp_MeV [TID][i] = Temp_Kelv[TID][i] * Kelvin2MeV;
@@ -268,7 +276,7 @@ void Src_Leakage_ComputeTau( Profile_t *Ray[], double *Edge,
 
 //       (2) invoke the nuclear EoS solver to obtain EoS variables
          const int  NTarget = 9;
-               real In_Flt[4], Out[NTarget+1];
+               real In_Flt[5], Out[NTarget+1];
                int  In_Int[NTarget+1] = { NTarget, NUC_VAR_IDX_EORT,
                                           NUC_VAR_IDX_MUE, NUC_VAR_IDX_MUP, NUC_VAR_IDX_MUN,
                                           NUC_VAR_IDX_XH, NUC_VAR_IDX_XN, NUC_VAR_IDX_XP,
@@ -280,6 +288,7 @@ void Src_Leakage_ComputeTau( Profile_t *Ray[], double *Edge,
             In_Flt[1] = Temp_Kelv[TID][i];
             In_Flt[2] = Ye       [TID][i];
             In_Flt[3] = Temp_Kelv[TID][i];
+            In_Flt[4] = SumY     [TID][i];
 
             EoS_General_CPUPtr( NUC_MODE_TEMP, Out, In_Flt, In_Int, EoS_AuxArray_Flt, EoS_AuxArray_Int, h_EoS_Table );
 
@@ -626,8 +635,8 @@ void Src_Leakage_ComputeTau( Profile_t *Ray[], double *Edge,
 
 //          compute the luminosity and corresponding flux
 //          --> the returned Lum represents the luminosity per unit volume
-            Src_Leakage_ComputeLeak( Dens_Code[TID][i], Temp_Kelv[TID][i], Ye[TID][i], chi_Ross_3D[i][j], tau_Ruff_3D[i][j],
-                                     Heat_Flux_3D[i][j], Heat_ERms_2D[j], Heat_EAve_2D[j],
+            Src_Leakage_ComputeLeak( Dens_Code[TID][i], Temp_Kelv[TID][i], Ye[TID][i], SumY[TID][i],
+                                     chi_Ross_3D[i][j], tau_Ruff_3D[i][j], Heat_Flux_3D[i][j], Heat_ERms_2D[j], Heat_EAve_2D[j],
                                      dEdt[TID]+i, dYedt[TID]+i, Lum, Heat, NetHeat,
                                      NuHeat, NuHeat_Fac, UNIT_D, &EoS );
 
@@ -742,6 +751,7 @@ void Src_Leakage_ComputeTau( Profile_t *Ray[], double *Edge,
    Aux_DeallocateArray2D( Dens_Code        );
    Aux_DeallocateArray2D( Temp_Kelv        );
    Aux_DeallocateArray2D( Ye               );
+   Aux_DeallocateArray2D( SumY             );
    Aux_DeallocateArray2D( Eint_Code        );
    Aux_DeallocateArray2D( Dens_CGS         );
    Aux_DeallocateArray2D( Temp_MeV         );
@@ -790,6 +800,8 @@ void Src_Leakage_ComputeTau( Profile_t *Ray[], double *Edge,
 // Parameter   :  Dens_Code  : Density in code unit
 //                Temp_Kelv  : Temperature in Kelvin
 //                Ye         : Electron fraction
+//                SumY       : Sum of the abundances (= 1/Abar) for the hybrid EoS
+//                             --> Useless when HYBRID_EOS is off
 //                chi        : Energy-independent optical depth calculated using the Rosswog scheme
 //                tau        : Optical depth                    calculated using the Ruffert scheme
 //                Heat_Flux  : Neutrino flux
@@ -806,8 +818,9 @@ void Src_Leakage_ComputeTau( Profile_t *Ray[], double *Edge,
 // Return      :  dEdt, dYedt, Lum, Heat, NetHeat
 //-------------------------------------------------------------------------------------------------------
 GPU_DEVICE
-void Src_Leakage_ComputeLeak( const real Dens_Code, const real Temp_Kelv, const real Ye, const real chi[], const real tau[],
-                              const real Heat_Flux[], const real *Heat_ERms, const real *Heat_EAve,
+void Src_Leakage_ComputeLeak( const real Dens_Code, const real Temp_Kelv, const real Ye, const real SumY,
+                              const real chi[], const real tau[], const real Heat_Flux[],
+                              const real *Heat_ERms, const real *Heat_EAve,
                               real *dEdt, real *dYedt, real *Lum, real *Heat, real *NetHeat,
                               const bool NuHeat, const real NuHeat_Fac, const real UNIT_D, const EoS_t *EoS )
 {
@@ -821,7 +834,7 @@ void Src_Leakage_ComputeLeak( const real Dens_Code, const real Temp_Kelv, const 
                                     NUC_VAR_IDX_MUE, NUC_VAR_IDX_MUP, NUC_VAR_IDX_MUN,
                                     NUC_VAR_IDX_XH, NUC_VAR_IDX_XN, NUC_VAR_IDX_XP,
                                     NUC_VAR_IDX_ABAR, NUC_VAR_IDX_ZBAR };
-         real In_Flt[4]         = { Dens_Code, Temp_Kelv, Ye, Temp_Kelv };
+         real In_Flt[5]         = { Dens_Code, Temp_Kelv, Ye, Temp_Kelv, SumY };
          real Out[NTarget+1];
 
 #  ifdef __CUDACC__

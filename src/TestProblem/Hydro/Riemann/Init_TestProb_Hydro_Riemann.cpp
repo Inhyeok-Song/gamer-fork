@@ -61,7 +61,7 @@ static double    Riemann_MagR_T2;      // right-state transverse B field 2
 static double    Riemann_YeL;          // left-state  electron fraction
 static double    Riemann_YeR;          // right-state electron fraction
 #endif
-#if ( EOS == EOS_HELMHOLTZ )
+#if ( EOS == EOS_HELMHOLTZ  ||  defined HYBRID_EOS )
 static double    Riemann_AbarL;        // left-state  mean mass number
 static double    Riemann_AbarR;        // right-state mean mass number
 #endif
@@ -173,7 +173,7 @@ void LoadInputTestProb( const LoadParaMode_t load_mode, ReadPara_t *ReadPara, HD
    LOAD_PARA( load_mode, "Riemann_YeL",       &Riemann_YeL,            0.5,          Eps_double,       1.0               );
    LOAD_PARA( load_mode, "Riemann_YeR",       &Riemann_YeR,            0.5,          Eps_double,       1.0               );
 #  endif
-#  if ( EOS == EOS_HELMHOLTZ )
+#  if ( EOS == EOS_HELMHOLTZ  ||  defined HYBRID_EOS )
    LOAD_PARA( load_mode, "Riemann_AbarL",     &Riemann_AbarL,          4.0,          1.0,              NoMax_double      );
    LOAD_PARA( load_mode, "Riemann_AbarR",     &Riemann_AbarR,          4.0,          1.0,              NoMax_double      );
 #  endif
@@ -526,7 +526,7 @@ void SetGridIC( real fluid[], const double x, const double y, const double z, co
    const double dYe  = 0.5*( Riemann_YeR     - Riemann_YeL     );
    const double aYe  = 0.5*( Riemann_YeR     + Riemann_YeL     );
 #  endif
-#  if ( EOS == EOS_HELMHOLTZ )
+#  if ( EOS == EOS_HELMHOLTZ  ||  defined HYBRID_EOS )
    const double dSY  = 0.5*( 1.0/Riemann_AbarR - 1.0/Riemann_AbarL );
    const double aSY  = 0.5*( 1.0/Riemann_AbarR + 1.0/Riemann_AbarL );
 #  endif

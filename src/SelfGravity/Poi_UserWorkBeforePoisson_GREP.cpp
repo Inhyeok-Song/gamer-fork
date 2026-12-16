@@ -22,6 +22,11 @@ Profile_t *GREP_DensAve [NLEVEL+1][2];
 Profile_t *GREP_EngyAve [NLEVEL+1][2];
 Profile_t *GREP_VrAve   [NLEVEL+1][2];
 Profile_t *GREP_PresAve [NLEVEL+1][2];
+#ifdef HYBRID_EOS
+Profile_t *GREP_TempAve [NLEVEL+1][2];
+Profile_t *GREP_YeAve   [NLEVEL+1][2];
+Profile_t *GREP_SumYAve [NLEVEL+1][2];
+#endif
 Profile_t *GREP_EffPot  [NLEVEL  ][2];
 
 int    GREP_LvUpdate;
@@ -30,7 +35,6 @@ double GREP_SgTime [NLEVEL][2];
 
 extern bool CCSN_Is_PostBounce;
 extern real *h_ExtPotGREP;
-
 
 
 //-------------------------------------------------------------------------------------------------------
@@ -276,6 +280,11 @@ void Poi_Prepare_GREP( const double Time, const int lv )
    GREP_Combine_Profile( GREP_VrAve,   lv, Sg, Time, RemoveEmpty_Yes );
    GREP_Combine_Profile( GREP_PresAve, lv, Sg, Time, RemoveEmpty_Yes );
    GREP_Combine_Profile( GREP_EngyAve, lv, Sg, Time, RemoveEmpty_Yes );
+#  ifdef HYBRID_EOS
+   GREP_Combine_Profile( GREP_TempAve, lv, Sg, Time, RemoveEmpty_Yes );
+   GREP_Combine_Profile( GREP_YeAve,   lv, Sg, Time, RemoveEmpty_Yes );
+   GREP_Combine_Profile( GREP_SumYAve, lv, Sg, Time, RemoveEmpty_Yes );
+#  endif
 
 
 // compute the pressure if GREP_OPT_PRES == GREP_PRES_BINDATA
@@ -283,6 +292,11 @@ void Poi_Prepare_GREP( const double Time, const int lv )
    Profile_t *Vr_Tot   = GREP_VrAve  [NLEVEL][Sg];
    Profile_t *Pres_Tot = GREP_PresAve[NLEVEL][Sg];
    Profile_t *Engy_Tot = GREP_EngyAve[NLEVEL][Sg];
+#  ifdef HYBRID_EOS
+   Profile_t *Temp_Tot = GREP_TempAve[NLEVEL][Sg];
+   Profile_t *Ye_Tot   = GREP_YeAve  [NLEVEL][Sg];
+   Profile_t *SumY_Tot = GREP_SumYAve[NLEVEL][Sg];
+#  endif
 
 //###REVISE: support EOS != EOS_NUCLEAR, especially for EoS that does not need any passive scalar in EoS_DensEint2Pres_CPUPtr()
    if ( GREP_OPT_PRES == GREP_PRES_BINDATA )
@@ -295,12 +309,21 @@ void Poi_Prepare_GREP( const double Time, const int lv )
          if ( Dens_Tot->NCell[b] == 0 )   continue;
 
 //       the Ye profile has been stored in the pressure profile temporarily
+#        ifdef HYBRID_EOS
+         Passive[ YE   - NCOMP_FLUID ] = Ye_Tot  ->Data[b];
+         Passive[ SUMY - NCOMP_FLUID ] = SumY_Tot->Data[b];
+#        else
          Passive[ YE - NCOMP_FLUID ] = Pres_Tot->Data[b];
+#        endif
 
 #        ifdef TEMP_IG
+#        ifdef HYBRID_EOS
+         Passive[ TEMP_IG - NCOMP_FLUID ] = Temp_Tot->Data[b];
+#        else
 //###REVISE: support Temp_IG from Aux_ComputeProfile()
 //       use the default temperature guess of 1 MeV in the Nuclear EoS
          Passive[ TEMP_IG - NCOMP_FLUID ] = -1.0;
+#        endif
 #        endif
 
          Pres_Tot->Data[b] = EoS_DensEint2Pres_CPUPtr( Dens_Tot->Data[b], Engy_Tot->Data[b],
@@ -315,15 +338,22 @@ void Poi_Prepare_GREP( const double Time, const int lv )
    const real sEint2CGS        = EoS_AuxArray_Flt[NUC_AUX_VSQR2CGS];
    const real EnergyShift_Code = EoS_AuxArray_Flt[NUC_AUX_ESHIFT  ] / sEint2CGS;
 
+// --> the hybrid EoS keeps the energy on the zero point of the nuclear EoS table (see HybridEoS.cpp)
    for (int b=0; b<Engy_Tot->NBin; b++)
       Engy_Tot->Data[b] -= EnergyShift_Code * Dens_Tot->Data[b];
-#  endif
+#  endif // #if ( EOS == EOS_NUCLEAR )
 
 
 // check the profiles before computing the effective GR potential
+#  ifdef HYBRID_EOS
+   Profile_t *GREP_Check_List[] = { Dens_Tot, Engy_Tot, Vr_Tot, Pres_Tot, Temp_Tot, Ye_Tot, SumY_Tot };
+
+   GREP_Check_Profile( lv, GREP_Check_List, 7 );
+#  else
    Profile_t *GREP_Check_List[] = { Dens_Tot, Engy_Tot, Vr_Tot, Pres_Tot };
 
    GREP_Check_Profile( lv, GREP_Check_List, 4 );
+#  endif
 
 
 // compute the effective GR potential
@@ -366,16 +396,29 @@ void GREP_Compute_Profile( const int lv, const int Sg, const PatchType_t PatchTy
 
    const bool   RemoveEmpty_No = false;
    const double PrepTime_No    = -1.0;
+#  ifdef HYBRID_EOS
+   const int    NVar           = 7;
+#  else
    const int    NVar           = 4;
+#  endif
    const int    Lv_Stored      = ( PatchType == PATCH_LEAF ) ? lv : NLEVEL;
 
    Profile_t *Dens = GREP_DensAve[Lv_Stored][Sg];
    Profile_t *Vr   = GREP_VrAve  [Lv_Stored][Sg];
    Profile_t *Engy = GREP_EngyAve[Lv_Stored][Sg];
    Profile_t *Pres = GREP_PresAve[Lv_Stored][Sg];
+#  ifdef HYBRID_EOS
+   Profile_t *Temp = GREP_TempAve[Lv_Stored][Sg];
+   Profile_t *Ye   = GREP_YeAve  [Lv_Stored][Sg];
+   Profile_t *SumY = GREP_SumYAve[Lv_Stored][Sg];
+
+   Profile_t *Prof_List[] = {  Dens,    Vr,  Engy,  Pres,  Temp,  Ye,  SumY };
+   long       TVar     [] = { _DENS, _VELR, _EINT, _PRES, _TEMP, _YE, _SUMY };
+#  else
 
    Profile_t *Prof_List[] = {  Dens,    Vr,  Engy,  Pres };
    long       TVar     [] = { _DENS, _VELR, _EINT, _NONE };
+#  endif
 
    switch ( GREP_OPT_PRES )
    {
@@ -566,14 +609,26 @@ void GREP_Check_Profile( const int lv, Profile_t *Prof[], const int NProf )
             fprintf( File, "# LogBinRatio        : %13.7e\n",               Prof[0]->LogBinRatio );
             fprintf( File, "# NBin               : %d\n",                   NBin );
             fprintf( File, "# -----------------------------------------------\n" );
+#           ifdef HYBRID_EOS
+            fprintf( File, "%5s %9s %22s %22s %22s %22s %22s %22s %22s %22s\n",
+                           "# Bin", "NCell", "Radius", "Density", "Energy", "Vr", "Pressure", "Temperature", "Ye", "SumY" );
+#           else
             fprintf( File, "%5s %9s %22s %22s %22s %22s %22s\n",
                            "# Bin", "NCell", "Radius", "Density", "Energy", "Vr", "Pressure" );
+#           endif
 
 //          data
             for (int i=0; i<NBin; i++)
+#           ifdef HYBRID_EOS
+            fprintf( File, "%5d %9ld %22.15e %22.15e %22.15e %22.15e %22.15e %22.15e %22.15e %22.15e\n",
+                           i, Prof[0]->NCell[i], Prof[0]->Radius[i],
+                           Prof[0]->Data[i], Prof[1]->Data[i], Prof[2]->Data[i], Prof[3]->Data[i],
+                           Prof[4]->Data[i], Prof[5]->Data[i], Prof[6]->Data[i] );
+#           else
             fprintf( File, "%5d %9ld %22.15e %22.15e %22.15e %22.15e %22.15e\n",
                            i, Prof[0]->NCell[i], Prof[0]->Radius[i],
                            Prof[0]->Data[i], Prof[1]->Data[i], Prof[2]->Data[i], Prof[3]->Data[i] );
+#           endif
 
             fclose( File );
 

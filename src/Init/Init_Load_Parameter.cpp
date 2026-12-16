@@ -362,8 +362,14 @@ void Init_Load_Parameter()
    ReadPara->Add( "NUC_TABLE",                   NUC_TABLE,                       Useless_str,     Useless_str,   Useless_str    );
    ReadPara->Add( "NUC_INT_SCHEME_MAIN",        &NUC_INT_SCHEME_MAIN,             1,               1,             2              );
    ReadPara->Add( "NUC_INT_SCHEME_AUX",         &NUC_INT_SCHEME_AUX,              1,               1,             2              );
+#  ifdef HYBRID_EOS
+   ReadPara->Add( "HELM_DENS_TRANS",            &EoS.Helm_Dens_Trans,             5.0e6,           Eps_double,    NoMax_double   );
+   ReadPara->Add( "HELM_DENS_STOP",             &EoS.Helm_Dens_Stop,              5.0e5,           Eps_double,    NoMax_double   );
+   ReadPara->Add( "HELM_TEMP_TRANS",            &EoS.Helm_Temp_Trans,             0.4,             Eps_double,    NoMax_double   );
+   ReadPara->Add( "HELM_TEMP_STOP",             &EoS.Helm_Temp_Stop,              0.2,             Eps_double,    NoMax_double   );
 #  endif
-#  if ( EOS == EOS_HELMHOLTZ )
+#  endif
+#  if ( EOS == EOS_HELMHOLTZ  ||  defined HYBRID_EOS )
    ReadPara->Add( "HELM_TABLE",                  HELM_TABLE,                      Useless_str,     Useless_str,   Useless_str    );
    ReadPara->Add( "HELM_IMAX",                  &EoS.Helm_Imax,                   541,             2,             NoMax_int      );
    ReadPara->Add( "HELM_JMAX",                  &EoS.Helm_Jmax,                   201,             2,             NoMax_int      );

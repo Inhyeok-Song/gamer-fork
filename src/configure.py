@@ -528,13 +528,17 @@ def load_arguments( sys_setting : SystemSetting ):
                        )
 
     parser.add_argument( "--eos", type=str, metavar="TYPE", gamer_name="EOS", prefix="EOS_",
-                         default=None, choices=["GAMMA", "ISOTHERMAL", "NUCLEAR", "TABULAR", "COSMIC_RAY", "TAUBMATHEWS", "USER", "HELMHOLTZ"],
+                         default=None, choices=["GAMMA", "ISOTHERMAL", "NUCLEAR", "TABULAR", "COSMIC_RAY", "TAUBMATHEWS", "USER", "HELMHOLTZ", "HYBRID_NUC_HEL"],
                          depend={"model":"HYDRO"},
-                         constraint={ "ISOTHERMAL":{"barotropic":True}, "COSMIC_RAY":{"cosmic_ray":True}, "TAUBMATHEWS":{"srhd":True}, "NUCLEAR":{"hdf5":True} },
+                         constraint={ "ISOTHERMAL":{"barotropic":True}, "COSMIC_RAY":{"cosmic_ray":True}, "TAUBMATHEWS":{"srhd":True}, "NUCLEAR":{"hdf5":True},
+                                      "HYBRID_NUC_HEL":{"hdf5":True, "nuc_table":"TEMP", "nuc_solver":"ORIG"} },
                          help="Equation of state. Must be set when <--model=HYDRO>. "\
                               "Must enable <--barotropic> for ISOTHERMAL. "\
                               "Must set <--hdf5=true>, <--nuc_table>, and <--nuc_solver> for NUCLEAR.\n"\
-                              "HELMHOLTZ is the Helmholtz EoS of Timmes & Swesty (2000) with the passive scalars Ye and SumY (=1/Abar).\n"
+                              "HELMHOLTZ is the Helmholtz EoS of Timmes & Swesty (2000) with the passive scalars Ye and SumY (=1/Abar).\n"\
+                              "HYBRID_NUC_HEL is the free-energy blend of the nuclear and Helmholtz EoSs, with the nuclear EoS alone "\
+                              "above HELM_DENS_TRANS or HELM_TEMP_TRANS and the Helmholtz EoS alone below HELM_DENS_STOP and HELM_TEMP_STOP. "\
+                              "It is compiled as EOS_NUCLEAR plus HYBRID_EOS and must adopt <--hdf5=true>, <--nuc_table=TEMP>, and <--nuc_solver=ORIG>.\n"
                        )
 
     parser.add_argument( "--barotropic", type=str2bool, metavar="BOOLEAN", gamer_name="BAROTROPIC_EOS",
@@ -547,21 +551,21 @@ def load_arguments( sys_setting : SystemSetting ):
 
     parser.add_argument( "--nuc_table", type=str, metavar="TYPE", gamer_name="NUC_TABLE_MODE", prefix="NUC_TABLE_MODE_",
                          default="TEMP", choices=["TEMP", "ENGY"],
-                         depend={"model":"HYDRO", "eos":"NUCLEAR"},
+                         depend={"model":"HYDRO", "eos":["NUCLEAR", "HYBRID_NUC_HEL"]},
                          help="Nuclear EoS table default mode.\n"
                        )
 
     parser.add_argument( "--nuc_solver", type=str, metavar="TYPE", gamer_name="NUC_EOS_SOLVER", prefix="NUC_EOS_SOLVER_",
                          default="ORIG", choices=["ORIG", "LUT", "DIRECT"],
-                         depend={"model":"HYDRO", "eos":"NUCLEAR"},
+                         depend={"model":"HYDRO", "eos":["NUCLEAR", "HYBRID_NUC_HEL"]},
                          constraint={ "LUT":{"nuc_table":"ENGY"} },
                          help="Nuclear EoS solver. NUC_EOS_SOLVER_LUT only supports <--nuc_table=NUC_TABLE_MODE_ENGY>.\n"
                        )
 
     parser.add_argument( "--neutrino", type=str, metavar="TYPE", gamer_name="NEUTRINO_SCHEME",
                          default=NONE_STR, choices=[NONE_STR, "LIGHTBULB", "LEAKAGE", "IDSA", "M1"],
-                         depend={"model":"HYDRO", "eos":"NUCLEAR"},
-                         help="Neutrino updating scheme. Only supports LIGHTBULB/LEAKAGE for now. Must enable <--eos=NUCLEAR>.\n"
+                         depend={"model":"HYDRO", "eos":["NUCLEAR", "HYBRID_NUC_HEL"]},
+                         help="Neutrino updating scheme. Only supports LIGHTBULB/LEAKAGE for now. Must enable <--eos=NUCLEAR> or <--eos=HYBRID_NUC_HEL>.\n"
                        )
 
     # A.2 ELBDM scheme
@@ -1022,8 +1026,14 @@ def set_sims( name_table, prefix_table, suffix_table, depends, **kwargs ):
 
         prefix = prefix_table[opt] if opt in prefix_table else ""
         suffix = suffix_table[opt] if opt in suffix_table else ""
+        val    = kwargs[opt]
 
-        opt_str = add_option( opt_str, name=gamer_name, val=kwargs[opt], prefix=prefix, suffix=suffix )
+        # the hybrid nuclear-Helmholtz EoS is compiled as EOS_NUCLEAR plus HYBRID_EOS
+        if opt == "eos" and val == "HYBRID_NUC_HEL":
+            val     = "NUCLEAR"
+            opt_str = add_option( opt_str, name="HYBRID_EOS", val=True )
+
+        opt_str = add_option( opt_str, name=gamer_name, val=val, prefix=prefix, suffix=suffix )
 
     # hard-code the option of serial.
     if not kwargs["mpi"]: opt_str = add_option( opt_str, name="SERIAL", val=True )

@@ -150,6 +150,12 @@ void Init_Field()
 #  endif
 #  endif // #ifdef NEUTRINO_SCHEME
 
+#  ifdef HYBRID_EOS
+// SumY = sum_i X_i/A_i = 1/Abar of the Helmholtz EoS in the hybrid EoS
+   Idx_SumY     = AddField( "SumY",     FIXUP_FLUX_YES, FIXUP_REST_YES, FLOOR_YES, NORMALIZE_NO, INTERP_FRAC_YES );
+   if ( Idx_SumY != SUMY )          Aux_Error( ERROR_INFO, "inconsistent Idx_SumY (%d != %d) !!\n",    Idx_SumY,     SUMY      );
+#  endif
+
 #  if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
 // although TEMP_IG is not a passive scalar, it should be assigned FIXUP_YES and FIXUP_REST_YES because it is a derived field
 // that must be consistently updated and synchronized whenever its underlying thermodynamic fields undergo fix-up

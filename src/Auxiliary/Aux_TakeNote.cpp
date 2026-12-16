@@ -200,6 +200,11 @@ void Aux_TakeNote()
       fprintf( Note, "EOS                             EOS_NUCLEAR\n" );
 #     if   ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
       fprintf( Note, "NUC_TABLE_MODE                  NUC_TABLE_MODE_TEMP\n" );
+#     ifdef HYBRID_EOS
+      fprintf( Note, "HYBRID_EOS                      ON\n" );
+#     else
+      fprintf( Note, "HYBRID_EOS                      OFF\n" );
+#     endif
 #     elif ( NUC_TABLE_MODE == NUC_TABLE_MODE_ENGY )
       fprintf( Note, "NUC_TABLE_MODE                  NUC_TABLE_MODE_ENGY\n" );
 #     else
@@ -1362,8 +1367,14 @@ void Aux_TakeNote()
       fprintf( Note, "NUC_INT_SCHEME_MAIN             %s\n",      ( NUC_INT_SCHEME_MAIN == NUC_INT_LINEAR ) ? "LINEAR" :
                                                                   ( NUC_INT_SCHEME_MAIN == NUC_INT_CUBIC  ) ? "CUBIC"  :
                                                                                                               "UNKNOWN" );
+#     ifdef HYBRID_EOS
+      fprintf( Note, "HELM_DENS_TRANS                 %13.7e\n",  EoS.Helm_Dens_Trans     );
+      fprintf( Note, "HELM_DENS_STOP                  %13.7e\n",  EoS.Helm_Dens_Stop      );
+      fprintf( Note, "HELM_TEMP_TRANS                 %13.7e\n",  EoS.Helm_Temp_Trans     );
+      fprintf( Note, "HELM_TEMP_STOP                  %13.7e\n",  EoS.Helm_Temp_Stop      );
 #     endif
-#     if ( EOS == EOS_HELMHOLTZ )
+#     endif
+#     if ( EOS == EOS_HELMHOLTZ  ||  defined HYBRID_EOS )
       fprintf( Note, "HELM_TABLE                      %s\n",      HELM_TABLE              );
       fprintf( Note, "HELM_IMAX                       %d\n",      EoS.Helm_Imax           );
       fprintf( Note, "HELM_JMAX                       %d\n",      EoS.Helm_Jmax           );
