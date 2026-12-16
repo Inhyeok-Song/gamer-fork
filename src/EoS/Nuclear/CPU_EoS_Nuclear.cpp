@@ -13,35 +13,35 @@
 #include "NuclearEoS.cu"
 __device__ static real EoS_DensEint2Pres_Nuclear( const real Dens_Code, const real Eint_Code, const real Passive_Code[],
                                                   const double AuxArray_Flt[], const int AuxArray_Int[],
-                                                  const real *const Table[EOS_NTABLE_MAX] );
+                                                  const void *const Table[EOS_NTABLE_MAX] );
 __device__ static void EoS_General_Nuclear( const int Mode, real Out[], const real In_Flt[], const int In_Int[],
                                             const double AuxArray_Flt[], const int AuxArray_Int[],
-                                            const real *const Table[EOS_NTABLE_MAX] );
+                                            const void *const Table[EOS_NTABLE_MAX] );
 
 #else
 
 // global variables
-int    g_nrho;
-int    g_nye;
-int    g_nrho_mode;
-int    g_nmode;
-int    g_nye_mode;
-double g_energy_shift;
+int     g_nrho;
+int     g_nye;
+int     g_nrho_mode;
+int     g_nmode;
+int     g_nye_mode;
+double  g_energy_shift;
 
-real  *g_alltables      = NULL;
-real  *g_alltables_mode = NULL;
-real  *g_logrho         = NULL;
-real  *g_yes            = NULL;
-real  *g_logrho_mode    = NULL;
-real  *g_entr_mode      = NULL;
-real  *g_logprss_mode   = NULL;
-real  *g_yes_mode       = NULL;
+real   *g_alltables      = NULL;
+real   *g_alltables_mode = NULL;
+real   *g_logrho         = NULL;
+real   *g_yes            = NULL;
+real   *g_logrho_mode    = NULL;
+real   *g_entr_mode      = NULL;
+real   *g_logprss_mode   = NULL;
+real   *g_yes_mode       = NULL;
 
 
 #if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
-int    g_ntemp;
-real  *g_logtemp        = NULL;
-real  *g_logeps_mode    = NULL;
+int     g_ntemp;
+real   *g_logtemp        = NULL;
+real   *g_logeps_mode    = NULL;
 #else
 int    g_neps;
 real  *g_logeps         = NULL;
@@ -65,10 +65,10 @@ void CUAPI_PassNuclearEoSTable2GPU();
 
 static real EoS_DensEint2Pres_Nuclear( const real Dens_Code, const real Eint_Code, const real Passive_Code[],
                                        const double AuxArray_Flt[], const int AuxArray_Int[],
-                                       const real *const Table[EOS_NTABLE_MAX] );
+                                       const void *const Table[EOS_NTABLE_MAX] );
 static void EoS_General_Nuclear( const int Mode, real Out[], const real In_Flt[], const int In_Int[],
                                  const double AuxArray_Flt[], const int AuxArray_Int[],
-                                 const real *const Table[EOS_NTABLE_MAX] );
+                                 const void *const Table[EOS_NTABLE_MAX] );
 
 #endif // #ifdef __CUDACC__ ... else ...
 
@@ -199,7 +199,7 @@ bool Nuc_Overflow( const real x )
 GPU_DEVICE_NOINLINE
 static real EoS_DensEint2Pres_Nuclear( const real Dens_Code, const real Eint_Code, const real Passive_Code[],
                                        const double AuxArray_Flt[], const int AuxArray_Int[],
-                                       const real *const Table[EOS_NTABLE_MAX] )
+                                       const void *const Table[EOS_NTABLE_MAX] )
 {
 
 // check
@@ -257,9 +257,9 @@ static real EoS_DensEint2Pres_Nuclear( const real Dens_Code, const real Eint_Cod
       printf( "ERROR : EoS overflow (sEint_CGS %13.7e, Eint_Code %13.7e, Dens_Code %13.7e, sEint2CGS %13.7e) in %s() !!\n",
               sEint_CGS, Eint_Code, Dens_Code, sEint2CGS, __FUNCTION__ );
 
-   if ( Ye < (real)Table[NUC_TAB_YE][0]  ||  Ye > (real)Table[NUC_TAB_YE][NYe-1] )
+   if ( Ye < ( (real*)Table[NUC_TAB_YE] )[0]  ||  Ye > ( (real*)Table[NUC_TAB_YE] )[NYe-1] )
       printf( "ERROR : invalid Ye = %13.7e (min = %13.7e, max = %13.7e) in %s() !!\n",
-              Ye, Table[NUC_TAB_YE][0], Table[NUC_TAB_YE][NYe-1], __FUNCTION__ );
+              Ye, ( (real*)Table[NUC_TAB_YE] )[0], ( (real*)Table[NUC_TAB_YE] )[NYe-1], __FUNCTION__ );
 #  endif // GAMER_DEBUG
 
 
@@ -274,8 +274,8 @@ static real EoS_DensEint2Pres_Nuclear( const real Dens_Code, const real Eint_Cod
 // invoke the nuclear EoS driver
    nuc_eos_C_short( Out, In, NTarget, TargetIdx,
                     EnergyShift, Temp_IG_MeV, NRho, NTorE, NYe, NRho_Mode, NMode, NYe_Mode,
-                    Table[NUC_TAB_ALL], Table[NUC_TAB_ALL_MODE], Table[NUC_TAB_RHO], Table[NUC_TAB_TORE], Table[NUC_TAB_YE],
-                    Table[NUC_TAB_RHO_MODE], Table[NUC_TAB_EORT_MODE], Table[NUC_TAB_YE_MODE],
+                    (real*)Table[NUC_TAB_ALL], (real*)Table[NUC_TAB_ALL_MODE], (real*)Table[NUC_TAB_RHO], (real*)Table[NUC_TAB_TORE], (real*)Table[NUC_TAB_YE],
+                    (real*)Table[NUC_TAB_RHO_MODE], (real*)Table[NUC_TAB_EORT_MODE], (real*)Table[NUC_TAB_YE_MODE],
                     Int_Aux, Int_Main, Mode, &Err, Tolerance );
 
 // trigger a *hard failure* if the EoS driver fails
@@ -319,7 +319,7 @@ static real EoS_DensEint2Pres_Nuclear( const real Dens_Code, const real Eint_Cod
 GPU_DEVICE_NOINLINE
 static real EoS_DensPres2Eint_Nuclear( const real Dens_Code, const real Pres_Code, const real Passive_Code[],
                                        const double AuxArray_Flt[], const int AuxArray_Int[],
-                                       const real *const Table[EOS_NTABLE_MAX] )
+                                       const void *const Table[EOS_NTABLE_MAX] )
 {
 
 // check
@@ -375,9 +375,9 @@ static real EoS_DensPres2Eint_Nuclear( const real Dens_Code, const real Pres_Cod
       printf( "ERROR : EoS overflow (Pres_CGS %13.7e, Pres_Code %13.7e, Pres2CGS %13.7e) in %s() !!\n",
               Pres_CGS, Pres_Code, Pres2CGS, __FUNCTION__ );
 
-   if ( Ye < (real)Table[NUC_TAB_YE][0]  ||  Ye > (real)Table[NUC_TAB_YE][NYe-1] )
+   if ( Ye < ( (real*)Table[NUC_TAB_YE] )[0]  ||  Ye > ( (real*)Table[NUC_TAB_YE] )[NYe-1] )
       printf( "ERROR : invalid Ye = %13.7e (min = %13.7e, max = %13.7e) in %s() !!\n",
-              Ye, Table[NUC_TAB_YE][0], Table[NUC_TAB_YE][NYe-1], __FUNCTION__ );
+              Ye, ( (real*)Table[NUC_TAB_YE] )[0], ( (real*)Table[NUC_TAB_YE] )[NYe-1], __FUNCTION__ );
 #  endif // GAMER_DEBUG
 
 
@@ -397,8 +397,8 @@ static real EoS_DensPres2Eint_Nuclear( const real Dens_Code, const real Pres_Cod
 // invoke the nuclear EoS driver
    nuc_eos_C_short( Out, In, NTarget, TargetIdx,
                     EnergyShift, Temp_IG_MeV, NRho, NTorE, NYe, NRho_Mode, NMode, NYe_Mode,
-                    Table[NUC_TAB_ALL], Table[NUC_TAB_ALL_MODE], Table[NUC_TAB_RHO], Table[NUC_TAB_TORE], Table[NUC_TAB_YE],
-                    Table[NUC_TAB_RHO_MODE], Table[NUC_TAB_PRES_MODE], Table[NUC_TAB_YE_MODE],
+                    (real*)Table[NUC_TAB_ALL], (real*)Table[NUC_TAB_ALL_MODE], (real*)Table[NUC_TAB_RHO], (real*)Table[NUC_TAB_TORE], (real*)Table[NUC_TAB_YE],
+                    (real*)Table[NUC_TAB_RHO_MODE], (real*)Table[NUC_TAB_PRES_MODE], (real*)Table[NUC_TAB_YE_MODE],
                     Int_Aux, Int_Main, Mode, &Err, Tolerance );
 
 // trigger a *hard failure* if the EoS driver fails
@@ -443,7 +443,7 @@ static real EoS_DensPres2Eint_Nuclear( const real Dens_Code, const real Pres_Cod
 GPU_DEVICE_NOINLINE
 static real EoS_DensPres2CSqr_Nuclear( const real Dens_Code, const real Pres_Code, const real Passive_Code[],
                                        const double AuxArray_Flt[], const int AuxArray_Int[],
-                                       const real *const Table[EOS_NTABLE_MAX] )
+                                       const void *const Table[EOS_NTABLE_MAX] )
 {
 
 // check
@@ -500,9 +500,9 @@ static real EoS_DensPres2CSqr_Nuclear( const real Dens_Code, const real Pres_Cod
       printf( "ERROR : EoS overflow (Pres_CGS %13.7e, Pres_Code %13.7e, Pres2CGS %13.7e) in %s() !!\n",
               Pres_CGS, Pres_Code, Pres2CGS, __FUNCTION__ );
 
-   if ( Ye < (real)Table[NUC_TAB_YE][0]  ||  Ye > (real)Table[NUC_TAB_YE][NYe-1] )
+   if ( Ye < ( (real*)Table[NUC_TAB_YE] )[0]  ||  Ye > ( (real*)Table[NUC_TAB_YE] )[NYe-1] )
       printf( "ERROR : invalid Ye = %13.7e (min = %13.7e, max = %13.7e) in %s() !!\n",
-              Ye, Table[NUC_TAB_YE][0], Table[NUC_TAB_YE][NYe-1], __FUNCTION__ );
+              Ye, ( (real*)Table[NUC_TAB_YE] )[0], ( (real*)Table[NUC_TAB_YE] )[NYe-1], __FUNCTION__ );
 #  endif // GAMER_DEBUG
 
 
@@ -517,8 +517,8 @@ static real EoS_DensPres2CSqr_Nuclear( const real Dens_Code, const real Pres_Cod
 // invoke the nuclear EoS driver
    nuc_eos_C_short( Out, In, NTarget, TargetIdx,
                     EnergyShift, Temp_IG_MeV, NRho, NTorE, NYe, NRho_Mode, NMode, NYe_Mode,
-                    Table[NUC_TAB_ALL], Table[NUC_TAB_ALL_MODE], Table[NUC_TAB_RHO], Table[NUC_TAB_TORE], Table[NUC_TAB_YE],
-                    Table[NUC_TAB_RHO_MODE], Table[NUC_TAB_PRES_MODE], Table[NUC_TAB_YE_MODE],
+                    (real*)Table[NUC_TAB_ALL], (real*)Table[NUC_TAB_ALL_MODE], (real*)Table[NUC_TAB_RHO], (real*)Table[NUC_TAB_TORE], (real*)Table[NUC_TAB_YE],
+                    (real*)Table[NUC_TAB_RHO_MODE], (real*)Table[NUC_TAB_PRES_MODE], (real*)Table[NUC_TAB_YE_MODE],
                     Int_Aux, Int_Main, Mode, &Err, Tolerance );
 
 // trigger a *hard failure* if the EoS driver fails
@@ -565,7 +565,7 @@ static real EoS_DensPres2CSqr_Nuclear( const real Dens_Code, const real Pres_Cod
 GPU_DEVICE_NOINLINE
 static real EoS_DensEint2Temp_Nuclear( const real Dens_Code, const real Eint_Code, const real Passive_Code[],
                                        const double AuxArray_Flt[], const int AuxArray_Int[],
-                                       const real *const Table[EOS_NTABLE_MAX] )
+                                       const void *const Table[EOS_NTABLE_MAX] )
 {
 
 #  if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
@@ -619,7 +619,7 @@ static real EoS_DensEint2Temp_Nuclear( const real Dens_Code, const real Eint_Cod
 GPU_DEVICE_NOINLINE
 static real EoS_DensTemp2Pres_Nuclear( const real Dens_Code, const real Temp_Kelv, const real Passive_Code[],
                                        const double AuxArray_Flt[], const int AuxArray_Int[],
-                                       const real *const Table[EOS_NTABLE_MAX] )
+                                       const void *const Table[EOS_NTABLE_MAX] )
 {
 
    const int  NTarget = 1;
@@ -663,7 +663,7 @@ static real EoS_DensTemp2Pres_Nuclear( const real Dens_Code, const real Temp_Kel
 GPU_DEVICE_NOINLINE
 static real EoS_DensEint2Entr_Nuclear( const real Dens_Code, const real Eint_Code, const real Passive_Code[],
                                        const double AuxArray_Flt[], const int AuxArray_Int[],
-                                       const real *const Table[EOS_NTABLE_MAX] )
+                                       const void *const Table[EOS_NTABLE_MAX] )
 {
 
    const int  NTarget = 1;
@@ -734,7 +734,7 @@ static real EoS_DensEint2Entr_Nuclear( const real Dens_Code, const real Eint_Cod
 GPU_DEVICE_NOINLINE
 static void EoS_General_Nuclear( const int Mode, real Out[], const real In_Flt[], const int In_Int[],
                                  const double AuxArray_Flt[], const int AuxArray_Int[],
-                                 const real *const Table[EOS_NTABLE_MAX] )
+                                 const void *const Table[EOS_NTABLE_MAX] )
 {
 
 // general check
@@ -785,9 +785,9 @@ static void EoS_General_Nuclear( const int Mode, real Out[], const real In_Flt[]
       printf( "ERROR : EoS overflow (Dens_CGS %13.7e, Dens_Code %13.7e, Dens2CGS %13.7e, Mode %d) in %s() !!\n",
               Dens_CGS, Dens_Code, Dens2CGS, Mode, __FUNCTION__ );
 
-   if ( Ye < (real)Table[NUC_TAB_YE][0]  ||  Ye > (real)Table[NUC_TAB_YE][NYe-1] )
+   if ( Ye < ( (real*)Table[NUC_TAB_YE] )[0]  ||  Ye > ( (real*)Table[NUC_TAB_YE] )[NYe-1] )
       printf( "ERROR : invalid Ye = %13.7e (min = %13.7e, max = %13.7e, Mode %d) in %s() !!\n",
-              Ye, Table[NUC_TAB_YE][0], Table[NUC_TAB_YE][NYe-1], Mode, __FUNCTION__ );
+              Ye, ( (real*)Table[NUC_TAB_YE] )[0], ( (real*)Table[NUC_TAB_YE] )[NYe-1], Mode, __FUNCTION__ );
 #  endif // GAMER_DEBUG
 
 
@@ -931,8 +931,8 @@ static void EoS_General_Nuclear( const int Mode, real Out[], const real In_Flt[]
 // invoke the nuclear EoS driver
    nuc_eos_C_short( Out, TmpIn, NTarget, TargetIdx,
                     EnergyShift, Temp_IG_MeV, NRho, NTorE, NYe, NRho_Mode, NMode, NYe_Mode,
-                    Table[NUC_TAB_ALL], Table[NUC_TAB_ALL_MODE], Table[NUC_TAB_RHO], Table[NUC_TAB_TORE], Table[NUC_TAB_YE],
-                    Table[NUC_TAB_RHO_MODE], Table[TableIdx_Aux], Table[NUC_TAB_YE_MODE],
+                    (real*)Table[NUC_TAB_ALL], (real*)Table[NUC_TAB_ALL_MODE], (real*)Table[NUC_TAB_RHO], (real*)Table[NUC_TAB_TORE], (real*)Table[NUC_TAB_YE],
+                    (real*)Table[NUC_TAB_RHO_MODE], (real*)Table[TableIdx_Aux], (real*)Table[NUC_TAB_YE_MODE],
                     Int_Aux, Int_Main, Mode, &Err, Tolerance );
 
 // trigger a *hard failure* if the EoS driver fails

@@ -508,7 +508,7 @@ real (*h_Mag_Array_T[2])[NCOMP_MAG][ PS1P1*SQR(PS1) ]                = { NULL, N
 
 // (3-6) EoS tables
 #if ( MODEL == HYDRO )
-real *h_EoS_Table[EOS_NTABLE_MAX];
+void *h_EoS_Table[EOS_NTABLE_MAX];
 #endif
 
 // (3-7) source terms
@@ -608,7 +608,7 @@ real (*d_Mag_Array_T)[NCOMP_MAG][ PS1P1*SQR(PS1) ]                   = NULL;
 
 // (4-6) EoS tables
 #if ( MODEL == HYDRO )
-real *d_EoS_Table[EOS_NTABLE_MAX];
+void *d_EoS_Table[EOS_NTABLE_MAX];
 #endif
 
 // (4-7) source terms

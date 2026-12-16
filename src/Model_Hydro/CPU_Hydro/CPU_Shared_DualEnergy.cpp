@@ -174,7 +174,7 @@ real Hydro_Con2Dual( const real Dens, const real MomX, const real MomY, const re
                      const real Passive[], const real Emag,
                      const EoS_DE2P_t EoS_DensEint2Pres, const EoS_CRE2CRP_t EoS_CREint2CRPres,
                      const double EoS_AuxArray_Flt[], const int EoS_AuxArray_Int[],
-                     const real *const EoS_Table[EOS_NTABLE_MAX], const long PassiveFloor )
+                     const void *const EoS_Table[EOS_NTABLE_MAX], const long PassiveFloor )
 {
 
 // check
