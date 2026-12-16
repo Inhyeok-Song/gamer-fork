@@ -159,7 +159,15 @@ void Init_Field()
 
    Idx_Ye       = AddField( "Ye",       FIXUP_FLUX_YES, FIXUP_REST_YES, FLOOR_YES, NORMALIZE_NO, INTERP_FRAC_YES );
    if ( Idx_Ye != YE )              Aux_Error( ERROR_INFO, "inconsistent Idx_Ye (%d != %d) !!\n",      Idx_Ye,       YE        );
-#  endif // #if ( EOS == EOS_NUCLEAR )
+
+#  elif ( EOS == EOS_HELMHOLTZ )
+// SumY = sum_i X_i/A_i = 1/Abar is stored instead of Abar since it mixes linearly with mass
+   Idx_SumY     = AddField( "SumY",     FIXUP_FLUX_YES, FIXUP_REST_YES, FLOOR_YES, NORMALIZE_NO, INTERP_FRAC_YES );
+   if ( Idx_SumY != SUMY )          Aux_Error( ERROR_INFO, "inconsistent Idx_SumY (%d != %d) !!\n",    Idx_SumY,     SUMY      );
+
+   Idx_Ye       = AddField( "Ye",       FIXUP_FLUX_YES, FIXUP_REST_YES, FLOOR_YES, NORMALIZE_NO, INTERP_FRAC_YES );
+   if ( Idx_Ye != YE )              Aux_Error( ERROR_INFO, "inconsistent Idx_Ye (%d != %d) !!\n",      Idx_Ye,       YE        );
+#  endif // #if ( EOS == EOS_NUCLEAR ) ... elif ...
 
 #  ifdef EXACT_COOLING
    Idx_TCool    = AddField( "TCool",    FIXUP_FLUX_NO,  FIXUP_REST_NO,  FLOOR_YES, NORMALIZE_NO, INTERP_FRAC_NO  );

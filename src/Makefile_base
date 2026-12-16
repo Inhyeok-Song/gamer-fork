@@ -125,7 +125,8 @@ vpath %.cpp    Main  Init  Refine  Fluid  Interpolation  Tables  Output  Miscell
 ifeq "$(filter -DMODEL=HYDRO, $(SIMU_OPTION))" "-DMODEL=HYDRO"
 GPU_FILE    += CUFLU_dtSolver_HydroCFL.cu  CUFLU_FluidSolver_RTVD.cu  CUFLU_FluidSolver_MHM.cu  CUFLU_FluidSolver_CTU.cu \
                GPU_EoS_Gamma.cu  GPU_EoS_User_Template.cu  GPU_EoS_Isothermal.cu  GPU_EoS_GammaCR.cu  GPU_EoS_TaubMathews.cu \
-               GPU_EoS_Nuclear.cu  CUAPI_PassNuclearEoSTable2GPU.cu  CUAPI_MemFree_NuclearEoS.cu
+               GPU_EoS_Nuclear.cu  CUAPI_PassNuclearEoSTable2GPU.cu  CUAPI_MemFree_NuclearEoS.cu \
+               GPU_EoS_Helmholtz.cu  CUAPI_PassHelmholtzEoSTable2GPU.cu  CUAPI_MemFree_HelmholtzEoS.cu
 
 CPU_FILE    += CPU_FluidSolver_RTVD.cpp  CPU_FluidSolver_MHM.cpp  CPU_FluidSolver_CTU.cpp \
                CPU_Shared_DataReconstruction.cpp  CPU_Shared_FluUtility.cpp  CPU_Shared_ComputeFlux.cpp \
@@ -134,14 +135,15 @@ CPU_FILE    += CPU_FluidSolver_RTVD.cpp  CPU_FluidSolver_MHM.cpp  CPU_FluidSolve
                CPU_dtSolver_HydroCFL.cpp  CPU_EoS_Gamma.cpp  CPU_EoS_User_Template.cpp  CPU_EoS_Isothermal.cpp \
                CPU_EoS_GammaCR.cpp  CPU_EoS_TaubMathews.cpp  CPU_EoS_Nuclear.cpp \
                EoS_End_Nuclear.cpp  NuclearEoS.cpp  cubinterp_some.cpp  linterp_some.cpp \
-               findtoreps.cpp  findtemp_NR_bisection.cpp  readtable.cpp  findtoreps_direct.cpp
+               findtoreps.cpp  findtemp_NR_bisection.cpp  readtable.cpp  findtoreps_direct.cpp \
+               CPU_EoS_Helmholtz.cpp  EoS_End_Helmholtz.cpp  HelmholtzEoS.cpp  readtable_Helm.cpp
 
 CPU_FILE    += Hydro_Init_ByFunction_AssignData.cpp  Hydro_Aux_Check_Negative.cpp \
                Hydro_BoundaryCondition_Reflecting.cpp  Hydro_BoundaryCondition_Outflow.cpp \
                Hydro_BoundaryCondition_Diode.cpp  Hydro_RestoreEint.cpp  EoS_Init.cpp  EoS_End.cpp
 
-vpath %.cu                 Model_Hydro/GPU_Hydro  EoS  EoS/Gamma  EoS/User_Template  EoS/Isothermal  EoS/GammaCR  EoS/TaubMathews  EoS/Nuclear
-vpath %.cpp    Model_Hydro Model_Hydro/CPU_Hydro  EoS  EoS/Gamma  EoS/User_Template  EoS/Isothermal  EoS/GammaCR  EoS/TaubMathews  EoS/Nuclear
+vpath %.cu                 Model_Hydro/GPU_Hydro  EoS  EoS/Gamma  EoS/User_Template  EoS/Isothermal  EoS/GammaCR  EoS/TaubMathews  EoS/Nuclear  EoS/Helmholtz
+vpath %.cpp    Model_Hydro Model_Hydro/CPU_Hydro  EoS  EoS/Gamma  EoS/User_Template  EoS/Isothermal  EoS/GammaCR  EoS/TaubMathews  EoS/Nuclear  EoS/Helmholtz
 
 ifeq "$(filter -DGRAVITY, $(SIMU_OPTION))" "-DGRAVITY"
 GPU_FILE    += CUPOT_HydroGravitySolver.cu  CUPOT_dtSolver_HydroGravity.cu

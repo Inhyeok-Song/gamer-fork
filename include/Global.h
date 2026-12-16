@@ -380,6 +380,9 @@ extern char NUC_TABLE[MAX_STRING];
 extern Nuc_IntScheme_t NUC_INT_SCHEME_AUX;
 extern Nuc_IntScheme_t NUC_INT_SCHEME_MAIN;
 #endif
+#if ( EOS == EOS_HELMHOLTZ )
+extern char HELM_TABLE[MAX_STRING];
+#endif
 #endif // HYDRO
 
 

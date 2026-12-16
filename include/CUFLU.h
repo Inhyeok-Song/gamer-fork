@@ -348,7 +348,7 @@
 #     ifdef FLOAT8
 #     define FLU_BLOCK_SIZE_X       256
 #     else
-#     if ( EOS == EOS_NUCLEAR )
+#     if ( EOS == EOS_NUCLEAR  ||  EOS == EOS_HELMHOLTZ )
 #     define FLU_BLOCK_SIZE_X       256      // not optimized yet
 #     else
 #     define FLU_BLOCK_SIZE_X       512      // not optimized yet
@@ -358,7 +358,7 @@
 #     ifdef FLOAT8
 #     define FLU_BLOCK_SIZE_X       256
 #     else
-#     if ( EOS == EOS_NUCLEAR )
+#     if ( EOS == EOS_NUCLEAR  ||  EOS == EOS_HELMHOLTZ )
 #     define FLU_BLOCK_SIZE_X       256      // not optimized yet
 #     else
 #     define FLU_BLOCK_SIZE_X       512      // not optimized yet
@@ -619,7 +619,7 @@ using complex_type = typename FFT::value_type;
 
 // 3. dt solver for fluid
 //=========================================================================================
-#  if ( EOS == EOS_NUCLEAR )
+#  if ( EOS == EOS_NUCLEAR  ||  EOS == EOS_HELMHOLTZ )
 #     define DT_FLU_BLOCK_SIZE      256
 #  else
 #     define DT_FLU_BLOCK_SIZE      512
@@ -635,7 +635,7 @@ using complex_type = typename FFT::value_type;
 
 // 4. source-term solver
 //=========================================================================================
-#  if ( EOS == EOS_NUCLEAR )
+#  if ( EOS == EOS_NUCLEAR  ||  EOS == EOS_HELMHOLTZ )
 #     define SRC_BLOCK_SIZE         256
 #  else
 #     define SRC_BLOCK_SIZE         512

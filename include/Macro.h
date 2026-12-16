@@ -111,6 +111,7 @@
 #define EOS_COSMIC_RAY  5
 #define EOS_TAUBMATHEWS 6
 #define EOS_USER        7
+#define EOS_HELMHOLTZ   8
 
 
 // nuclear eos table default mode
@@ -241,6 +242,9 @@
 # else
 #  define NCOMP_PASSIVE_BUILTIN3    (  1 + ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )  )
 # endif // NEUTRINO_SCHEME
+// electron fraction (Ye) and inverse mean mass number (SumY=1/Abar) for the Helmholtz EoS
+# elif ( EOS == EOS_HELMHOLTZ )
+#  define NCOMP_PASSIVE_BUILTIN3    2
 # else
 #  define NCOMP_PASSIVE_BUILTIN3    0
 # endif // #if ( EOS == EOS_NUCLEAR ) ... else ...
@@ -381,6 +385,10 @@
 # else
 #  define PASSIVE_NEXT_IDX4   ( PASSIVE_NEXT_NU - 1 )
 # endif // NEUTRINO_SCHEME
+# elif ( EOS == EOS_HELMHOLTZ )
+#  define YE                  ( PASSIVE_NEXT_IDX3   )
+#  define SUMY                ( YE - 1              )
+#  define PASSIVE_NEXT_IDX4   ( YE - 2              )
 # else
 #  define PASSIVE_NEXT_IDX4   ( PASSIVE_NEXT_IDX3   )
 # endif // #if ( EOS == EOS_NUCLEAR ) ... else ...
@@ -446,6 +454,10 @@
 # else
 #  define FLUX_NEXT_IDX4   ( FLUX_NEXT_NU - 1 )
 # endif // NEUTRINO_SCHEME
+# elif ( EOS == EOS_HELMHOLTZ )
+#  define FLUX_YE          ( FLUX_NEXT_IDX3   )
+#  define FLUX_SUMY        ( FLUX_YE - 1      )
+#  define FLUX_NEXT_IDX4   ( FLUX_YE - 2      )
 # else
 #  define FLUX_NEXT_IDX4   ( FLUX_NEXT_IDX3   )
 # endif // #if ( EOS == EOS_NUCLEAR ) ... else ...
@@ -487,7 +499,10 @@
 # endif
 #  define _DEDT_NU            ( 1L << DEDT_NU  )
 # endif // #ifdef NEUTRINO_SCHEME
-# endif // #if ( EOS == EOS_NUCLEAR )
+# elif ( EOS == EOS_HELMHOLTZ )
+#  define _YE                 ( 1L << YE       )
+#  define _SUMY               ( 1L << SUMY     )
+# endif // #if ( EOS == EOS_NUCLEAR ) ... elif ...
 
 #endif // #if ( NCOMP_PASSIVE > 0 )
 
@@ -533,7 +548,10 @@
 # endif
 #  define _FLUX_DEDT_NU       ( 1L << FLUX_DEDT_NU  )
 # endif // #ifdef NEUTRINO_SCHEME
-# endif // #if ( EOS == EOS_NUCLEAR )
+# elif ( EOS == EOS_HELMHOLTZ )
+#  define _FLUX_YE            ( 1L << FLUX_YE       )
+#  define _FLUX_SUMY          ( 1L << FLUX_SUMY     )
+# endif // #if ( EOS == EOS_NUCLEAR ) ... elif ...
 
 #endif // #if ( NFLUX_PASSIVE > 0 )
 

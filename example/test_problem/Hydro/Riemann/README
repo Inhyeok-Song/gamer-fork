@@ -67,3 +67,11 @@ Note:
       - The reference solutions from FLASH code:
         ReferenceSolution/Nuclear/CCSN_Hydro/flash_n* (* is the number of cells in x-direction)
       - Plotting scripts: plot__hydro_dens_nuclear.gpt
+
+7. For Helmholtz EoS Riemann problems:
+      - Compilation options are provided in generate_make_Riemann_Helmholtz.sh
+      - Runtime parameters are provided in Input__Parameter.Helmholtz
+        (copy it to Input__Parameter and download the Helmholtz table helm_table.dat
+         using example/test_problem/Hydro/CCSN/download_eostable.sh)
+      - Riemann_Prob = 12/13 for the Helmholtz EoS cases 1/2
+      - The passive scalars Ye and SumY (=1/Abar) are set by Riemann_YeL/R and Riemann_AbarL/R

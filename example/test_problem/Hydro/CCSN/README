@@ -91,7 +91,7 @@ Directory and File Descriptions:
 
 4. `ReferenceSolution`: Reference solutions corresponding to the available initial conditions, for verification and validation
 
-5. `download_eostable.sh`: Shell script for downloading the LS220 and SFHo nuclear EOS tables
+5. `download_eostable.sh`: Shell script for downloading the LS220 and SFHo nuclear EOS tables and the Helmholtz EOS table
 
 6. `Input__*`: Input files for setting simulation parameters
    --> `*.MigrationTest` : For migration test simulations

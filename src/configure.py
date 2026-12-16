@@ -528,12 +528,13 @@ def load_arguments( sys_setting : SystemSetting ):
                        )
 
     parser.add_argument( "--eos", type=str, metavar="TYPE", gamer_name="EOS", prefix="EOS_",
-                         default=None, choices=["GAMMA", "ISOTHERMAL", "NUCLEAR", "TABULAR", "COSMIC_RAY", "TAUBMATHEWS", "USER"],
+                         default=None, choices=["GAMMA", "ISOTHERMAL", "NUCLEAR", "TABULAR", "COSMIC_RAY", "TAUBMATHEWS", "USER", "HELMHOLTZ"],
                          depend={"model":"HYDRO"},
                          constraint={ "ISOTHERMAL":{"barotropic":True}, "COSMIC_RAY":{"cosmic_ray":True}, "TAUBMATHEWS":{"srhd":True}, "NUCLEAR":{"hdf5":True} },
                          help="Equation of state. Must be set when <--model=HYDRO>. "\
                               "Must enable <--barotropic> for ISOTHERMAL. "\
-                              "Must set <--hdf5=true>, <--nuc_table>, and <--nuc_solver> for NUCLEAR.\n"
+                              "Must set <--hdf5=true>, <--nuc_table>, and <--nuc_solver> for NUCLEAR.\n"\
+                              "HELMHOLTZ is the Helmholtz EoS of Timmes & Swesty (2000) with the passive scalars Ye and SumY (=1/Abar).\n"
                        )
 
     parser.add_argument( "--barotropic", type=str2bool, metavar="BOOLEAN", gamer_name="BAROTROPIC_EOS",

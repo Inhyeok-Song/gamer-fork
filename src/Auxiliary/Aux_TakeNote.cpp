@@ -214,6 +214,8 @@ void Aux_TakeNote()
 #     else
       fprintf( Note, "NUC_EOS_SOLVER                  UNKNOWN\n" );
 #     endif
+#     elif ( EOS == EOS_HELMHOLTZ )
+      fprintf( Note, "EOS                             EOS_HELMHOLTZ\n" );
 #     elif ( EOS == EOS_TAUBMATHEWS )
       fprintf( Note, "EOS                             EOS_TAUBMATHEWS\n" );
 #     elif ( EOS == EOS_TABULAR )
@@ -1360,6 +1362,11 @@ void Aux_TakeNote()
       fprintf( Note, "NUC_INT_SCHEME_MAIN             %s\n",      ( NUC_INT_SCHEME_MAIN == NUC_INT_LINEAR ) ? "LINEAR" :
                                                                   ( NUC_INT_SCHEME_MAIN == NUC_INT_CUBIC  ) ? "CUBIC"  :
                                                                                                               "UNKNOWN" );
+#     endif
+#     if ( EOS == EOS_HELMHOLTZ )
+      fprintf( Note, "HELM_TABLE                      %s\n",      HELM_TABLE              );
+      fprintf( Note, "HELM_IMAX                       %d\n",      EoS.Helm_Imax           );
+      fprintf( Note, "HELM_JMAX                       %d\n",      EoS.Helm_Jmax           );
 #     endif
       fprintf( Note, "MINMOD_COEFF                   % 14.7e\n",  MINMOD_COEFF            );
       fprintf( Note, "MINMOD_MAX_ITER                % d\n",      MINMOD_MAX_ITER         );
