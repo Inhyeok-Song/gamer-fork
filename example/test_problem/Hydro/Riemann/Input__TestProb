@@ -40,7 +40,7 @@ Riemann_Width        1.0e-10        # width    of discontinuity [infinitesimal]
 #Riemann_Mag          0.1            # longitudinal B field
 #Riemann_EndT         0.2            # end time
 
-#Riemann_YeL          0.5            # left-state  electron fraction  (EOS_HELMHOLTZ only) [0.5]
-#Riemann_YeR          0.5            # right-state electron fraction  (EOS_HELMHOLTZ only) [0.5]
+#Riemann_YeL          0.5            # left-state  electron fraction  (EOS_NUCLEAR, EOS_HELMHOLTZ, and HYBRID_EOS only) [0.5]
+#Riemann_YeR          0.5            # right-state electron fraction  (EOS_NUCLEAR, EOS_HELMHOLTZ, and HYBRID_EOS only) [0.5]
 #Riemann_AbarL        4.0            # left-state  mean mass number   (EOS_HELMHOLTZ and HYBRID_EOS only) [4.0]
 #Riemann_AbarR        4.0            # right-state mean mass number   (EOS_HELMHOLTZ and HYBRID_EOS only) [4.0]

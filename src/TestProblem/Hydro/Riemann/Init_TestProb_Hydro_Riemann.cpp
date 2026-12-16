@@ -169,7 +169,7 @@ void LoadInputTestProb( const LoadParaMode_t load_mode, ReadPara_t *ReadPara, HD
    LOAD_PARA( load_mode, "Riemann_MagR_T1",   &Riemann_MagR_T1,        __DBL_MAX__, -__DBL_MAX__,      __DBL_MAX__       );
    LOAD_PARA( load_mode, "Riemann_MagR_T2",   &Riemann_MagR_T2,        __DBL_MAX__, -__DBL_MAX__,      __DBL_MAX__       );
 #  endif
-#  if ( EOS == EOS_HELMHOLTZ )
+#  if ( EOS == EOS_NUCLEAR  ||  EOS == EOS_HELMHOLTZ )
    LOAD_PARA( load_mode, "Riemann_YeL",       &Riemann_YeL,            0.5,          Eps_double,       1.0               );
    LOAD_PARA( load_mode, "Riemann_YeR",       &Riemann_YeR,            0.5,          Eps_double,       1.0               );
 #  endif
