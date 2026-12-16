@@ -52,8 +52,8 @@ extern void Src_Leakage_ComputeTau( Profile_t *Ray[], double *Edge,
                                     const int NRadius, const int NTheta, const int NPhi,
                                     real *tau_Ruff, real *chi_Ross, real *Heat_Flux,
                                     real *Heat_ERms, real *Heat_Eave );
-extern void Src_Leakage_ComputeLeak( const real Dens_Code, const real Temp_Kelv, const real Ye, const real chi[], const real tau[],
-                                     const real Heat_Flux[], const real *Heat_ERms, const real *Heat_EAve,
+extern void Src_Leakage_ComputeLeak( const real Dens_Code, const real Temp_Kelv, const real Ye, const real SumY,
+                                     const real chi[], const real tau[], const real Heat_Flux[], const real *Heat_ERms, const real *Heat_EAve,
                                      real *dEdt, real *dYedt, real *Lum, real *Heat, real *NetHeat,
                                      const bool NuHeat, const real NuHeat_Fac, const real UNIT_D, const EoS_t *EoS );
 
@@ -509,18 +509,25 @@ static void Src_Leakage( real fluid[], const real B[],
    const real Temp_IG_Kelv = NULL_REAL;
 #  endif
 
+#  ifdef HYBRID_EOS
+   const real SumY = fluid[SUMY] / fluid[DENS];
+#  else
+   const real SumY = NULL_REAL;
+#  endif
+
 #  if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
    const int  NTarget = 0;
 #  else
    const int  NTarget = 1;
 #  endif
          int  In_Int[NTarget+1];
-         real In_Flt[4], Out[NTarget+1];
+         real In_Flt[5], Out[NTarget+1];
 
    In_Flt[0] = Dens_Code;
    In_Flt[1] = Eint_Code;
    In_Flt[2] = Ye;
    In_Flt[3] = Temp_IG_Kelv;
+   In_Flt[4] = SumY;
 
    In_Int[0] = NTarget;
 #  if ( NUC_TABLE_MODE == NUC_TABLE_MODE_ENGY )
@@ -544,7 +551,7 @@ static void Src_Leakage( real fluid[], const real B[],
          real Lum[NType_Neutrino], Heat[NType_Neutrino], NetHeat[NType_Neutrino];
          real dEdt_CGS, dYedt;
 
-   Src_Leakage_ComputeLeak( Dens_Code, Temp_Kelv, Ye, chi, tau, Heat_Flux, Heat_ERms, Heat_EAve,
+   Src_Leakage_ComputeLeak( Dens_Code, Temp_Kelv, Ye, SumY, chi, tau, Heat_Flux, Heat_ERms, Heat_EAve,
                             &dEdt_CGS, &dYedt, Lum, Heat, NetHeat, NuHeat, NuHeat_Fac, Unit_D, EoS );
 
 // convert the heating rates to code unit
@@ -730,12 +737,22 @@ void Src_WorkBeforeMajorFunc_Leakage( const int lv, const double TimeNew, const 
 #  ifndef _YE
    const long _YE = NULL_INT;
 #  endif
+#  ifdef HYBRID_EOS
+// the hybrid EoS also requires the profile of SumY = 1/Abar
+   const int  NProf  = 4;
+   const int  NData  = NRad * NTheta * NPhi;
+         long TVar[] = { _DENS, _NONE, _YE, _SUMY };
+
+   Profile_t  Ray_Dens_Code, Ray_Temp_Kelv, Ray_Ye, Ray_SumY;
+   Profile_t *Leakage_Ray[] = { &Ray_Dens_Code, &Ray_Temp_Kelv, &Ray_Ye, &Ray_SumY };
+#  else
    const int  NProf  = 3;
    const int  NData  = NRad * NTheta * NPhi;
          long TVar[] = { _DENS, _NONE, _YE };
 
    Profile_t  Ray_Dens_Code, Ray_Temp_Kelv, Ray_Ye;
    Profile_t *Leakage_Ray[] = { &Ray_Dens_Code, &Ray_Temp_Kelv, &Ray_Ye };
+#  endif
 
    switch ( SrcTerms.Leakage_Opt_Temp )
    {
@@ -774,6 +791,10 @@ void Src_WorkBeforeMajorFunc_Leakage( const int lv, const double TimeNew, const 
          Passive[ TEMP_IG - NCOMP_FLUID ] = -1.0;
 #        endif
 
+#        ifdef HYBRID_EOS
+         Passive[ SUMY    - NCOMP_FLUID ] = Ray_SumY.Data[i];
+#        endif
+
          const real Temp = EoS_DensEint2Temp_CPUPtr( Ray_Dens_Code.Data[i], Ray_Temp_Kelv.Data[i],
                                                      Passive, EoS_AuxArray_Flt, EoS_AuxArray_Int, h_EoS_Table );
 
@@ -790,6 +811,12 @@ void Src_WorkBeforeMajorFunc_Leakage( const int lv, const double TimeNew, const 
 // convert electron density to electron fraction
    for (int i=0; i<NData; i++)
       if ( Ray_Ye.NCell[i] != 0L )   Ray_Ye.Data[i] /= Ray_Dens_Code.Data[i];
+
+#  ifdef HYBRID_EOS
+// convert the density of SumY to SumY
+   for (int i=0; i<NData; i++)
+      if ( Ray_SumY.NCell[i] != 0L )   Ray_SumY.Data[i] /= Ray_Dens_Code.Data[i];
+#  endif
 
 
 // (4) compute tau_Ruff, chi_Ross, HeatE_Flux, Heat_ERms, and Heat_EAve

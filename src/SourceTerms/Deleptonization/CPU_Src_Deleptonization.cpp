@@ -224,12 +224,15 @@ static void Src_Deleptonization( real fluid[], const real B[],
       const int  NTarget1 = 3;
 #     endif
             int  In_Int1[NTarget1+1];
-            real In_Flt1[4], Out1[NTarget1+1];
+            real In_Flt1[5], Out1[NTarget1+1];
 
       In_Flt1[0] = Dens_Code;
       In_Flt1[1] = Eint_Code;
       In_Flt1[2] = Ye;
       In_Flt1[3] = Temp_IG_Kelv;
+#     ifdef HYBRID_EOS
+      In_Flt1[4] = fluid[SUMY] / fluid[DENS];
+#     endif
 
       In_Int1[0] = NTarget1;
       In_Int1[1] = NUC_VAR_IDX_ENTR;
@@ -272,7 +275,7 @@ static void Src_Deleptonization( real fluid[], const real B[],
       const int  NTarget2 = 0;
 #     endif
             int  In_Int2[NTarget2+1];
-            real In_Flt2[4], Out2[NTarget2+1];
+            real In_Flt2[5], Out2[NTarget2+1];
 
       In_Flt2[0] = Dens_Code;
       In_Flt2[1] = Entr;
@@ -281,6 +284,9 @@ static void Src_Deleptonization( real fluid[], const real B[],
       In_Flt2[3] = Temp_MeV / Kelvin2MeV;
 #     else
       In_Flt2[3] = NULL_REAL;
+#     endif
+#     ifdef HYBRID_EOS
+      In_Flt2[4] = fluid[SUMY] / fluid[DENS];
 #     endif
 
       In_Int2[0] = NTarget2;

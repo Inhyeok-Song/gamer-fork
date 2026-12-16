@@ -232,15 +232,20 @@
 #  define NCOMP_PASSIVE_BUILTIN2    0
 # endif
 
-// electron fraction (YE), temperature initial guess (TEMP_IG), neutrino heating/cooling rate (DEDT_NU),
-// and Ye change rate (DYEDT_NU, leakage scheme only)
+// electron fraction (YE), temperature initial guess (TEMP_IG), inverse mean mass number (SUMY=1/Abar, hybrid EoS only),
+// neutrino heating/cooling rate (DEDT_NU), and Ye change rate (DYEDT_NU, leakage scheme only)
 # if ( EOS == EOS_NUCLEAR )
-# if ( NEUTRINO_SCHEME == LEAKAGE )
-#  define NCOMP_PASSIVE_BUILTIN3    (  3 + ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )  )
-# elif ( NEUTRINO_SCHEME == LIGHTBULB )
-#  define NCOMP_PASSIVE_BUILTIN3    (  2 + ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )  )
+# ifdef HYBRID_EOS
+#  define NCOMP_PASSIVE_HYBRID      1
 # else
-#  define NCOMP_PASSIVE_BUILTIN3    (  1 + ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )  )
+#  define NCOMP_PASSIVE_HYBRID      0
+# endif
+# if ( NEUTRINO_SCHEME == LEAKAGE )
+#  define NCOMP_PASSIVE_BUILTIN3    (  3 + ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP ) + NCOMP_PASSIVE_HYBRID  )
+# elif ( NEUTRINO_SCHEME == LIGHTBULB )
+#  define NCOMP_PASSIVE_BUILTIN3    (  2 + ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP ) + NCOMP_PASSIVE_HYBRID  )
+# else
+#  define NCOMP_PASSIVE_BUILTIN3    (  1 + ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP ) + NCOMP_PASSIVE_HYBRID  )
 # endif // NEUTRINO_SCHEME
 // electron fraction (Ye) and inverse mean mass number (SumY=1/Abar) for the Helmholtz EoS
 # elif ( EOS == EOS_HELMHOLTZ )
@@ -371,9 +376,15 @@
 #  define YE                  ( PASSIVE_NEXT_IDX3   )
 # if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
 #  define TEMP_IG             ( YE - 1              )
-#  define PASSIVE_NEXT_NU     ( TEMP_IG             )
+#  define PASSIVE_NEXT_HYB    ( TEMP_IG             )
 # else
-#  define PASSIVE_NEXT_NU     ( YE                  )
+#  define PASSIVE_NEXT_HYB    ( YE                  )
+# endif
+# ifdef HYBRID_EOS
+#  define SUMY                ( PASSIVE_NEXT_HYB - 1 )
+#  define PASSIVE_NEXT_NU     ( SUMY                 )
+# else
+#  define PASSIVE_NEXT_NU     ( PASSIVE_NEXT_HYB     )
 # endif
 # if ( NEUTRINO_SCHEME == LEAKAGE )
 #  define DYEDT_NU            ( PASSIVE_NEXT_NU - 1 )
@@ -440,9 +451,15 @@
 #  define FLUX_YE          ( FLUX_NEXT_IDX3   )
 # if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
 #  define FLUX_TEMP_IG     ( FLUX_YE - 1      )
-#  define FLUX_NEXT_NU     ( FLUX_TEMP_IG     )
+#  define FLUX_NEXT_HYB    ( FLUX_TEMP_IG     )
 # else
-#  define FLUX_NEXT_NU     ( FLUX_YE          )
+#  define FLUX_NEXT_HYB    ( FLUX_YE          )
+# endif
+# ifdef HYBRID_EOS
+#  define FLUX_SUMY        ( FLUX_NEXT_HYB - 1 )
+#  define FLUX_NEXT_NU     ( FLUX_SUMY         )
+# else
+#  define FLUX_NEXT_NU     ( FLUX_NEXT_HYB     )
 # endif
 # if ( NEUTRINO_SCHEME == LEAKAGE )
 #  define FLUX_DYEDT_NU    ( FLUX_NEXT_NU - 1 )
@@ -493,6 +510,9 @@
 # if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
 #  define _TEMP_IG            ( 1L << TEMP_IG  )
 # endif
+# ifdef HYBRID_EOS
+#  define _SUMY               ( 1L << SUMY     )
+# endif
 # ifdef NEUTRINO_SCHEME
 # if ( NEUTRINO_SCHEME == LEAKAGE )
 #  define _DYEDT_NU           ( 1L << DYEDT_NU )
@@ -541,6 +561,9 @@
 #  define _FLUX_YE            ( 1L << FLUX_YE       )
 # if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
 #  define _FLUX_TEMP_IG       ( 1L << FLUX_TEMP_IG  )
+# endif
+# ifdef HYBRID_EOS
+#  define _FLUX_SUMY          ( 1L << FLUX_SUMY     )
 # endif
 # ifdef NEUTRINO_SCHEME
 # if ( NEUTRINO_SCHEME == LEAKAGE )

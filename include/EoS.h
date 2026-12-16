@@ -53,9 +53,15 @@ struct EoS_t
 // table pointers
    void **Table;
 
-#  if ( EOS == EOS_HELMHOLTZ )
+#  if ( EOS == EOS_HELMHOLTZ  ||  defined HYBRID_EOS )
    int    Helm_Imax;
    int    Helm_Jmax;
+#  endif
+#  ifdef HYBRID_EOS
+   double Helm_Dens_Trans;
+   double Helm_Dens_Stop;
+   double Helm_Temp_Trans;
+   double Helm_Temp_Stop;
 #  endif
 
 #  endif // if ( MODEL == HYDRO )

@@ -32,6 +32,9 @@ SET_GLOBAL( FieldIdx_t Idx_dEdt_Nu,       Idx_Undefined );
 #if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
 SET_GLOBAL( FieldIdx_t Idx_Temp_IG,       Idx_Undefined );
 #endif
+#ifdef HYBRID_EOS
+SET_GLOBAL( FieldIdx_t Idx_SumY,          Idx_Undefined );
+#endif
 #elif ( EOS == EOS_HELMHOLTZ )
 SET_GLOBAL( FieldIdx_t Idx_Ye,            Idx_Undefined );
 SET_GLOBAL( FieldIdx_t Idx_SumY,          Idx_Undefined );

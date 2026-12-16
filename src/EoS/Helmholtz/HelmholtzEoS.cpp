@@ -1,6 +1,6 @@
 #include "HelmholtzEoS.h"
 
-#if ( MODEL == HYDRO  &&  EOS == EOS_HELMHOLTZ )
+#if ( MODEL == HYDRO  &&  ( EOS == EOS_HELMHOLTZ  ||  defined HYBRID_EOS ) )
 
 
 
@@ -46,7 +46,8 @@ int  Helm_eos_FindTemp( double *Out, double *Temp_Kelv, const double Dens_CGS, c
 // Note        :  1. Ions (ideal gas characterized by abar), electrons and positrons (table),
 //                   radiation, and Coulomb corrections (Timmes & Swesty 2000)
 //                2. Input and output are in cgs and Kelvin
-//                3. The callers find the temperature for a given energy/pressure/entropy
+//                3. Shared by the standalone Helmholtz EoS (EOS_HELMHOLTZ) and the hybrid EoS (HYBRID_EOS)
+//                   --> The callers find the temperature for a given energy/pressure/entropy
 //
 // Parameter   :  Out             : Output array with the size of HELM_DT_NOUT (see HELM_DT_* in HelmholtzEoS.h)
 //                Dens_CGS        : Mass density                (g/cm^3)
@@ -438,6 +439,7 @@ void Helm_eos_DensTemp( double *Out, const double Dens_CGS, const double Temp_Ke
 //                or pressure, and return the thermodynamic variables of the Helmholtz EoS there
 //
 // Note        :  1. Invoked by the standalone Helmholtz EoS (EOS_HELMHOLTZ)
+//                   --> The hybrid EoS finds the temperature of the blended free energy in Hybrid_eos()
 //                2. Safeguarded Newton-Raphson iteration in log10(T)
 //                   --> Energy, entropy, and pressure increase monotonically with temperature, so a bracket
 //                       [lo, hi] is updated from the sign of the residual, and a bisection step is taken
@@ -790,4 +792,4 @@ double bicubic_h3( const double *fi,  const double w0t,  const double w1t,
 
 
 
-#endif // #if ( MODEL == HYDRO  &&  EOS == EOS_HELMHOLTZ )
+#endif // #if ( MODEL == HYDRO  &&  ( EOS == EOS_HELMHOLTZ  ||  defined HYBRID_EOS ) )

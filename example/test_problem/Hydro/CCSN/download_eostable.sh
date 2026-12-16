@@ -48,7 +48,7 @@ gdown $TOKEN
 gzip -d $FILE
 
 
-## Table for the Helmholtz EoS (EOS_HELMHOLTZ)
+## Table for the Helmholtz EoS (EOS_HELMHOLTZ and the hybrid EoS of --eos=HYBRID_NUC_HEL)
 ## --> Available at https://cococubed.com/code_pages/eos.shtml (Timmes & Swesty 2000)
 ## --> Resolution: (imax, jmax) = (541, 201), consistent with the default HELM_IMAX and HELM_JMAX
 ## --> Checksum of helm_table.dat:

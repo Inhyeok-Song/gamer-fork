@@ -6,6 +6,9 @@
 #ifdef GPU
 void CUAPI_MemFree_NuclearEoS();
 #endif
+#ifdef HYBRID_EOS
+void Helm_eos_FreeTable();
+#endif
 
 
 extern real *g_alltables;
@@ -23,6 +26,12 @@ extern real *g_logeps_mode;
 #else
 extern real *g_logeps;
 extern real *g_logtemp_mode;
+#endif
+
+
+#ifdef HYBRID_EOS
+extern double  *g_hyb_off;
+extern real    *g_hyb_tab;
 #endif
 
 
@@ -57,6 +66,12 @@ void EoS_End_Nuclear()
    free( g_logtemp_mode   );  g_logtemp_mode   = NULL;
 #  endif
    free( g_yes_mode       );  g_yes_mode       = NULL;
+
+#  ifdef HYBRID_EOS
+   Helm_eos_FreeTable();
+   free( g_hyb_off        );  g_hyb_off        = NULL;
+   free( g_hyb_tab        );  g_hyb_tab        = NULL;
+#  endif
 
 
 

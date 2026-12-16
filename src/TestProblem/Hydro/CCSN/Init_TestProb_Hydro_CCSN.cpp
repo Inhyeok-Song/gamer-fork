@@ -29,7 +29,7 @@ static char       CCSN_Prof_File[MAX_STRING];      // filename of input profile
 static double    *CCSN_Prof = NULL;                // radial profile of initial condition
 static int        CCSN_Prof_NBin;                  // number of radial bins in the input profile
 static int        CCSN_NCol;                       // number of columns read from the input profile
-static int        CCSN_TargetCols[7];              // index of columns read from the input profile
+static int        CCSN_TargetCols[8];              // index of columns read from the input profile
 static int        CCSN_ColIdx_R;                   // column index of radius            in the input profile
 static int        CCSN_ColIdx_Dens;                // column index of density           in the input profile
 static int        CCSN_ColIdx_Pres;                // column index of pressure          in the input profile
@@ -37,6 +37,9 @@ static int        CCSN_ColIdx_Velr;                // column index of radial vel
 static int        CCSN_ColIdx_Ye;                  // column index of Ye                in the input profile
 static int        CCSN_ColIdx_Temp;                // column index of temperature       in the input profile
 static int        CCSN_ColIdx_Omega;               // column index of angular frequency in the input profile
+#ifdef HYBRID_EOS
+static int        CCSN_ColIdx_Abar;                // column index of mean mass number  in the input profile
+#endif
 
 static int        CCSN_Opt_InitEint;               // Mode of obtaining internal energy in SetGridIC()
                                                    // ( 1=Temp Mode: Eint(dens, temp, [Ye])
@@ -371,6 +374,17 @@ void SetParameter()
       default             : Aux_Error( ERROR_INFO, "unsupported CCSN problem (%d) !!\n", CCSN_Prob );
    } // switch ( CCSN_Prob )
 
+#  ifdef HYBRID_EOS
+// the hybrid EoS sets the initial SumY = 1/Abar from the Abar column (column 7) of the CCSN profile
+   if ( CCSN_Prob == CCSN )
+   {
+      CCSN_TargetCols[ CCSN_NCol ] = 7;
+      CCSN_ColIdx_Abar             = CCSN_NCol++;
+   }
+   else
+      CCSN_ColIdx_Abar             = -1;
+#  endif
+
 // (1-3) check and update the runtime parameters
 // (1-3-1) determine CCSN_Is_PostBounce
 //         --> Migration Test: always False
@@ -415,6 +429,14 @@ void SetParameter()
       if ( CCSN_Ref_BaseRad > 0.0 )
          Aux_Error( ERROR_INFO, "OPT__FLAG_REGION is disabled for CCSN_Ref_BaseRad (%14.7e) !!\n", CCSN_Ref_BaseRad );
    }
+
+// only the CCSN profile provides Abar for the initial SumY of the hybrid EoS
+// --> other problems must restart from a snapshot that stores SumY
+#  ifdef HYBRID_EOS
+   if (  CCSN_Prob != CCSN  &&  OPT__INIT != INIT_BY_RESTART  )
+      Aux_Error( ERROR_INFO, "HYBRID_EOS requires the Abar column of the CCSN profile (%s = %d) !!\n"
+                 "        --> restart from a snapshot that stores SumY instead\n", "CCSN_Prob", CCSN );
+#  endif
 
 // (1-3-3) checks for the migration test
    if ( CCSN_Prob == Migration_Test )
@@ -693,6 +715,9 @@ void SetGridIC( real fluid[], const double x, const double y, const double z, co
    const double r  = sqrt(  SQR( x0 ) + SQR( y0 ) + SQR( z0 )  );
 
    double Dens, Velr, Pres, Momx, Momy, Momz, Eint, Etot, Ye, Temp;
+#  ifdef HYBRID_EOS
+   double Abar;
+#  endif
 
    Dens = Mis_InterpolateFromTable( CCSN_Prof_NBin, Table_R, Table_Dens, r );
    Velr = Mis_InterpolateFromTable( CCSN_Prof_NBin, Table_R, Table_Velr, r );
@@ -717,6 +742,15 @@ void SetGridIC( real fluid[], const double x, const double y, const double z, co
          Aux_Error( ERROR_INFO, "interpolation failed for Ye at radius %14.7e !!\n", r );
       if ( Temp == NULL_REAL )
          Aux_Error( ERROR_INFO, "interpolation failed for temperature at radius %14.7e !!\n", r );
+
+#     ifdef HYBRID_EOS
+      Abar = Mis_InterpolateFromTable( CCSN_Prof_NBin, Table_R, CCSN_Prof+CCSN_ColIdx_Abar*CCSN_Prof_NBin, r );
+
+      if ( Abar == NULL_REAL )
+         Aux_Error( ERROR_INFO, "interpolation failed for Abar at radius %14.7e !!\n", r );
+      if ( Abar < 1.0 )
+         Aux_Error( ERROR_INFO, "invalid Abar (%14.7e) at radius %14.7e !!\n", Abar, r );
+#     endif
    }
 
    Momx = Dens * Velr * x0 / r;
@@ -769,6 +803,9 @@ void SetGridIC( real fluid[], const double x, const double y, const double z, co
 #  ifdef TEMP_IG
    Passive[ TEMP_IG  - NCOMP_FLUID ] = Temp;
 #  endif
+#  ifdef HYBRID_EOS
+   Passive[ SUMY    - NCOMP_FLUID ] = Dens/Abar;
+#  endif
 #  else
    real *Passive = NULL;
 #  endif // #if ( EOS == EOS_NUCLEAR ) ... else ...
@@ -781,12 +818,15 @@ void SetGridIC( real fluid[], const double x, const double y, const double z, co
       const int  NTarget = 0;
 #     endif
             int  TmpIn_Int[NTarget+1];
-            real TmpIn_Flt[4], TmpOut[NTarget+1];
+            real TmpIn_Flt[5], TmpOut[NTarget+1];
 
       TmpIn_Flt[0] = (real)Dens;
       TmpIn_Flt[1] = (real)Temp;
       TmpIn_Flt[2] = (real)Ye;
       TmpIn_Flt[3] = (real)Temp;
+#     ifdef HYBRID_EOS
+      TmpIn_Flt[4] = Passive[ SUMY - NCOMP_FLUID ] / Dens;
+#     endif
 
       TmpIn_Int[0] = NTarget;
 #     if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
@@ -1213,6 +1253,7 @@ void Load_IC_Prof_CCSN()
       Table_Velr[b] /= UNIT_V;
       Table_Pres[b] /= UNIT_P;
    }
+
 
 } // FUNCTION : Load_IC_Prof_CCSN()
 

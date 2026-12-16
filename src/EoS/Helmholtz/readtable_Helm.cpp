@@ -1,7 +1,7 @@
 #include "GAMER.h"
 #include "HelmholtzEoS.h"
 
-#if ( MODEL == HYDRO  &&  EOS == EOS_HELMHOLTZ )
+#if ( MODEL == HYDRO  &&  ( EOS == EOS_HELMHOLTZ  ||  defined HYBRID_EOS ) )
 
 
 
@@ -22,7 +22,7 @@ double *g_helm_temp       = NULL;
 // Function    :  Helm_eos_ReadTable
 // Description :  Load the Helmholtz EoS table from the disk
 //
-// Note        :  1. Invoked by EoS_Init_Helmholtz()
+// Note        :  1. Invoked by EoS_Init_Helmholtz() and EoS_Init_Nuclear() (when enabling HYBRID_EOS)
 //                2. Store the table in the global variables g_helm*
 //
 // Parameter   :  helmeos_table_name : Filename
@@ -270,7 +270,7 @@ void Helm_eos_ReadTable( char *helmeos_table_name )
 // Function    :  Helm_eos_FreeTable
 // Description :  Free the Helmholtz EoS table
 //
-// Note        :  1. Invoked by EoS_End_Helmholtz()
+// Note        :  1. Invoked by EoS_End_Helmholtz() and EoS_End_Nuclear() (when enabling HYBRID_EOS)
 //
 // Parameter   :  None
 //
@@ -289,4 +289,4 @@ void Helm_eos_FreeTable()
 
 
 
-#endif // #if ( MODEL == HYDRO  &&  EOS == EOS_HELMHOLTZ )
+#endif // #if ( MODEL == HYDRO  &&  ( EOS == EOS_HELMHOLTZ  ||  defined HYBRID_EOS ) )

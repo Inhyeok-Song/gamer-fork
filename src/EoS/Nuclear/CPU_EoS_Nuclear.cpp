@@ -1,4 +1,7 @@
 #include "NuclearEoS.h"
+#ifdef HYBRID_EOS
+#include "HelmholtzEoS.h"
+#endif
 #ifdef __CUDACC__
 #include "CUDA_CheckError.h"
 #include "CUFLU_Shared_FluUtility.cu"
@@ -11,6 +14,9 @@
 #ifdef __CUDACC__
 
 #include "NuclearEoS.cu"
+#ifdef HYBRID_EOS
+#include "HybridEoS.cu"
+#endif
 __device__ static real EoS_DensEint2Pres_Nuclear( const real Dens_Code, const real Eint_Code, const real Passive_Code[],
                                                   const double AuxArray_Flt[], const int AuxArray_Int[],
                                                   const void *const Table[EOS_NTABLE_MAX] );
@@ -43,9 +49,27 @@ int     g_ntemp;
 real   *g_logtemp        = NULL;
 real   *g_logeps_mode    = NULL;
 #else
-int    g_neps;
-real  *g_logeps         = NULL;
-real  *g_logtemp_mode   = NULL;
+int     g_neps;
+real   *g_logeps         = NULL;
+real   *g_logtemp_mode   = NULL;
+#endif
+
+
+#ifdef HYBRID_EOS
+extern int     g_helm_imax;   // Helmholtz EoS table (see readtable_Helm.cpp)
+extern int     g_helm_jmax;
+
+int     g_hyb_off_nye;        // offset table of the Helmholtz EoS (see readtable_Hybrid.cpp)
+int     g_hyb_off_nsumy;
+double  g_hyb_off_ye0;
+double  g_hyb_off_dye;
+double  g_hyb_off_sumy0;
+double  g_hyb_off_dsumy;
+
+double *g_hyb_off         = NULL;
+int     g_hyb_tab_nrho;       // blend table of the hybrid EoS (see readtable_Hybrid.cpp)
+int     g_hyb_tab_ntemp;
+real   *g_hyb_tab         = NULL;
 #endif
 
 
@@ -61,6 +85,13 @@ void nuc_eos_C_short( real *Out, const real *In,
                       const int IntScheme_Aux, const int IntScheme_Main,
                       const int keymode, int *keyerr, const real rfeps );
 void nuc_eos_C_ReadTable( char *nuceos_table_name );
+#ifdef HYBRID_EOS
+void Hybrid_eos( real *Out, const real *In, const int NTarget, const int *TargetIdx,
+                 const real Temp_InitGuess, const double AuxArray_Flt[], const int AuxArray_Int[],
+                 const void *const Table[EOS_NTABLE_MAX], const int keymode, int *keyerr, const real rfeps );
+void Helm_eos_ReadTable( char *helmeos_table_name );
+void Hybrid_eos_Init();
+#endif
 void CUAPI_PassNuclearEoSTable2GPU();
 
 static real EoS_DensEint2Pres_Nuclear( const real Dens_Code, const real Eint_Code, const real Passive_Code[],
@@ -126,6 +157,18 @@ void EoS_SetAuxArray_Nuclear( double AuxArray_Flt[], int AuxArray_Int[] )
    AuxArray_Flt[NUC_AUX_VSQR2CODE ] = 1.0 / SQR(UNIT_V);
    AuxArray_Flt[NUC_AUX_KELVIN2MEV] = Const_kB_eV*1.0e-6;
    AuxArray_Flt[NUC_AUX_MEV2KELVIN] = 1.0 / AuxArray_Flt[NUC_AUX_KELVIN2MEV];
+#  ifdef HYBRID_EOS
+   AuxArray_Flt[NUC_AUX_DENS_STOP ] = EoS.Helm_Dens_Stop;
+   AuxArray_Flt[NUC_AUX_DENS_TRANS] = EoS.Helm_Dens_Trans;
+   AuxArray_Flt[NUC_AUX_TEMP_STOP ] = EoS.Helm_Temp_Stop;
+   AuxArray_Flt[NUC_AUX_TEMP_TRANS] = EoS.Helm_Temp_Trans;
+   AuxArray_Flt[NUC_AUX_OFF_YE0   ] = g_hyb_off_ye0;
+   AuxArray_Flt[NUC_AUX_OFF_DYE   ] = g_hyb_off_dye;
+   AuxArray_Flt[NUC_AUX_OFF_SUMY0 ] = g_hyb_off_sumy0;
+   AuxArray_Flt[NUC_AUX_OFF_DSUMY ] = g_hyb_off_dsumy;
+   AuxArray_Flt[NUC_AUX_DENS_LNI  ] = 1.0 / log( EoS.Helm_Dens_Trans/EoS.Helm_Dens_Stop );
+   AuxArray_Flt[NUC_AUX_TEMP_LNI  ] = 1.0 / log( EoS.Helm_Temp_Trans/EoS.Helm_Temp_Stop );
+#  endif
 
    AuxArray_Int[NUC_AUX_NRHO      ] = g_nrho;
 #  if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
@@ -139,6 +182,14 @@ void EoS_SetAuxArray_Nuclear( double AuxArray_Flt[], int AuxArray_Int[] )
    AuxArray_Int[NUC_AUX_NYE_MODE  ] = g_nye_mode;
    AuxArray_Int[NUC_AUX_INT_AUX   ] = NUC_INT_SCHEME_AUX;
    AuxArray_Int[NUC_AUX_INT_MAIN  ] = NUC_INT_SCHEME_MAIN;
+#  ifdef HYBRID_EOS
+   AuxArray_Int[NUC_AUX_HELM_I    ] = g_helm_imax;
+   AuxArray_Int[NUC_AUX_HELM_J    ] = g_helm_jmax;
+   AuxArray_Int[NUC_AUX_OFF_NYE   ] = g_hyb_off_nye;
+   AuxArray_Int[NUC_AUX_OFF_NSUMY ] = g_hyb_off_nsumy;
+   AuxArray_Int[NUC_AUX_TAB_NRHO  ] = g_hyb_tab_nrho;
+   AuxArray_Int[NUC_AUX_TAB_NTEMP ] = g_hyb_tab_ntemp;
+#  endif
 
 } // FUNCTION : EoS_SetAuxArray_Nuclear
 #endif // #ifndef __CUDACC__
@@ -223,6 +274,9 @@ static real EoS_DensEint2Pres_Nuclear( const real Dens_Code, const real Eint_Cod
 #  if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
    const real Kelvin2MeV  = AuxArray_Flt[NUC_AUX_KELVIN2MEV];
 #  endif
+#  ifdef HYBRID_EOS
+   const real Dens_Trans  = AuxArray_Flt[NUC_AUX_DENS_TRANS];
+#  endif
 
    const int  NRho        = AuxArray_Int[NUC_AUX_NRHO      ];
    const int  NTorE       = AuxArray_Int[NUC_AUX_NTORE     ];
@@ -265,18 +319,32 @@ static real EoS_DensEint2Pres_Nuclear( const real Dens_Code, const real Eint_Cod
 
    const int  NTarget = 1;
          int  TargetIdx[NTarget] = { NUC_VAR_IDX_PRES };
-         real In[3], Out[NTarget+1];
+         real In[4], Out[NTarget+1];
 
    In[0] = Dens_CGS;
    In[1] = sEint_CGS;
    In[2] = Ye;
+#  ifdef HYBRID_EOS
+   In[3] = Passive_Code[ SUMY - NCOMP_FLUID ] / Dens_Code;
+#  endif
 
+#  ifdef HYBRID_EOS
+   if ( Dens_CGS > Dens_Trans )
+#  endif
 // invoke the nuclear EoS driver
    nuc_eos_C_short( Out, In, NTarget, TargetIdx,
                     EnergyShift, Temp_IG_MeV, NRho, NTorE, NYe, NRho_Mode, NMode, NYe_Mode,
                     (real*)Table[NUC_TAB_ALL], (real*)Table[NUC_TAB_ALL_MODE], (real*)Table[NUC_TAB_RHO], (real*)Table[NUC_TAB_TORE], (real*)Table[NUC_TAB_YE],
                     (real*)Table[NUC_TAB_RHO_MODE], (real*)Table[NUC_TAB_EORT_MODE], (real*)Table[NUC_TAB_YE_MODE],
                     Int_Aux, Int_Main, Mode, &Err, Tolerance );
+
+#  ifdef HYBRID_EOS
+   else
+   {
+      Hybrid_eos( Out, In, NTarget, TargetIdx, Temp_IG_MeV, AuxArray_Flt, AuxArray_Int, Table,
+                  Mode, &Err, Tolerance );
+   }
+#  endif
 
 // trigger a *hard failure* if the EoS driver fails
    if ( Err )   for (int i=0; i<NTarget+1; i++)   Out[i] = NAN;
@@ -342,6 +410,9 @@ static real EoS_DensPres2Eint_Nuclear( const real Dens_Code, const real Pres_Cod
 #  if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
    const real Kelvin2MeV  = AuxArray_Flt[NUC_AUX_KELVIN2MEV];
 #  endif
+#  ifdef HYBRID_EOS
+   const real Dens_Trans  = AuxArray_Flt[NUC_AUX_DENS_TRANS];
+#  endif
 
    const int  NRho        = AuxArray_Int[NUC_AUX_NRHO      ];
    const int  NTorE       = AuxArray_Int[NUC_AUX_NTORE     ];
@@ -388,18 +459,32 @@ static real EoS_DensPres2Eint_Nuclear( const real Dens_Code, const real Pres_Cod
    const int  NTarget = 0;
          int *TargetIdx = NULL;
 #  endif
-         real In[3], Out[NTarget+1];
+         real In[4], Out[NTarget+1];
 
    In[0] = Dens_CGS;
    In[1] = Pres_CGS;
    In[2] = Ye;
+#  ifdef HYBRID_EOS
+   In[3] = Passive_Code[ SUMY - NCOMP_FLUID ] / Dens_Code;
+#  endif
 
+#  ifdef HYBRID_EOS
+   if ( Dens_CGS > Dens_Trans )
+#  endif
 // invoke the nuclear EoS driver
    nuc_eos_C_short( Out, In, NTarget, TargetIdx,
                     EnergyShift, Temp_IG_MeV, NRho, NTorE, NYe, NRho_Mode, NMode, NYe_Mode,
                     (real*)Table[NUC_TAB_ALL], (real*)Table[NUC_TAB_ALL_MODE], (real*)Table[NUC_TAB_RHO], (real*)Table[NUC_TAB_TORE], (real*)Table[NUC_TAB_YE],
                     (real*)Table[NUC_TAB_RHO_MODE], (real*)Table[NUC_TAB_PRES_MODE], (real*)Table[NUC_TAB_YE_MODE],
                     Int_Aux, Int_Main, Mode, &Err, Tolerance );
+
+#  ifdef HYBRID_EOS
+   else
+   {
+      Hybrid_eos( Out, In, NTarget, TargetIdx, Temp_IG_MeV, AuxArray_Flt, AuxArray_Int, Table,
+                  Mode, &Err, Tolerance );
+   }
+#  endif
 
 // trigger a *hard failure* if the EoS driver fails
    if ( Err )   for (int i=0; i<NTarget+1; i++)   Out[i] = NAN;
@@ -466,6 +551,9 @@ static real EoS_DensPres2CSqr_Nuclear( const real Dens_Code, const real Pres_Cod
 #  if ( NUC_TABLE_MODE == NUC_TABLE_MODE_TEMP )
    const real Kelvin2MeV  = AuxArray_Flt[NUC_AUX_KELVIN2MEV];
 #  endif
+#  ifdef HYBRID_EOS
+   const real Dens_Trans  = AuxArray_Flt[NUC_AUX_DENS_TRANS];
+#  endif
 
    const int  NRho        = AuxArray_Int[NUC_AUX_NRHO      ];
    const int  NTorE       = AuxArray_Int[NUC_AUX_NTORE     ];
@@ -508,18 +596,32 @@ static real EoS_DensPres2CSqr_Nuclear( const real Dens_Code, const real Pres_Cod
 
    const int  NTarget = 1;
          int  TargetIdx[NTarget] = { NUC_VAR_IDX_CSQR };
-         real In[3], Out[NTarget+1];
+         real In[4], Out[NTarget+1];
 
    In[0] = Dens_CGS;
    In[1] = Pres_CGS;
    In[2] = Ye;
+#  ifdef HYBRID_EOS
+   In[3] = Passive_Code[ SUMY - NCOMP_FLUID ] / Dens_Code;
+#  endif
 
+#  ifdef HYBRID_EOS
+   if ( Dens_CGS > Dens_Trans )
+#  endif
 // invoke the nuclear EoS driver
    nuc_eos_C_short( Out, In, NTarget, TargetIdx,
                     EnergyShift, Temp_IG_MeV, NRho, NTorE, NYe, NRho_Mode, NMode, NYe_Mode,
                     (real*)Table[NUC_TAB_ALL], (real*)Table[NUC_TAB_ALL_MODE], (real*)Table[NUC_TAB_RHO], (real*)Table[NUC_TAB_TORE], (real*)Table[NUC_TAB_YE],
                     (real*)Table[NUC_TAB_RHO_MODE], (real*)Table[NUC_TAB_PRES_MODE], (real*)Table[NUC_TAB_YE_MODE],
                     Int_Aux, Int_Main, Mode, &Err, Tolerance );
+
+#  ifdef HYBRID_EOS
+   else
+   {
+      Hybrid_eos( Out, In, NTarget, TargetIdx, Temp_IG_MeV, AuxArray_Flt, AuxArray_Int, Table,
+                  Mode, &Err, Tolerance );
+   }
+#  endif
 
 // trigger a *hard failure* if the EoS driver fails
    if ( Err )   for (int i=0; i<NTarget+1; i++)   Out[i] = NAN;
@@ -574,7 +676,7 @@ static real EoS_DensEint2Temp_Nuclear( const real Dens_Code, const real Eint_Cod
    const int  NTarget = 1;
 #  endif
          int  In_Int[NTarget+1];
-         real In_Flt[4], Out[NTarget+1], Temp_Kelv;
+         real In_Flt[5], Out[NTarget+1], Temp_Kelv;
 
    In_Flt[0] = Dens_Code;
    In_Flt[1] = Eint_Code;
@@ -583,6 +685,10 @@ static real EoS_DensEint2Temp_Nuclear( const real Dens_Code, const real Eint_Cod
    In_Flt[3] = Passive_Code[ TEMP_IG - NCOMP_FLUID ];
 #  else
    In_Flt[3] = NULL_REAL;
+#  endif
+
+#  ifdef HYBRID_EOS
+   In_Flt[4] = Passive_Code[ SUMY - NCOMP_FLUID ] / Dens_Code;
 #  endif
 
    In_Int[0] = NTarget;
@@ -624,12 +730,16 @@ static real EoS_DensTemp2Pres_Nuclear( const real Dens_Code, const real Temp_Kel
 
    const int  NTarget = 1;
          int  In_Int[NTarget+1];
-         real In_Flt[4], Out[NTarget+1], Pres_Code;
+         real In_Flt[5], Out[NTarget+1], Pres_Code;
 
    In_Flt[0] = Dens_Code;
    In_Flt[1] = Temp_Kelv;
    In_Flt[2] = Passive_Code[ YE - NCOMP_FLUID ] / Dens_Code;
    In_Flt[3] = NULL_REAL;
+
+#  ifdef HYBRID_EOS
+   In_Flt[4] = Passive_Code[ SUMY - NCOMP_FLUID ] / Dens_Code;
+#  endif
 
    In_Int[0] = NTarget;
    In_Int[1] = NUC_VAR_IDX_PRES;
@@ -668,7 +778,7 @@ static real EoS_DensEint2Entr_Nuclear( const real Dens_Code, const real Eint_Cod
 
    const int  NTarget = 1;
          int  In_Int[NTarget+1];
-         real In_Flt[4], Out[NTarget+1], Entr;
+         real In_Flt[5], Out[NTarget+1], Entr;
 
    In_Flt[0] = Dens_Code;
    In_Flt[1] = Eint_Code;
@@ -677,6 +787,10 @@ static real EoS_DensEint2Entr_Nuclear( const real Dens_Code, const real Eint_Cod
    In_Flt[3] = Passive_Code[ TEMP_IG - NCOMP_FLUID ];
 #  else
    In_Flt[3] = NULL_REAL;
+#  endif
+
+#  ifdef HYBRID_EOS
+   In_Flt[4] = Passive_Code[ SUMY - NCOMP_FLUID ] / Dens_Code;
 #  endif
 
    In_Int[0] = NTarget;
@@ -706,6 +820,7 @@ static real EoS_DensEint2Entr_Nuclear( const real Dens_Code, const real Eint_Cod
 //                                 = pressure                in code unit (pressure    mode)
 //                       In_Flt[2] = Ye                      dimensionless
 //                       In_Flt[3] = initial guess for temperature in kelvin
+//                       In_Flt[4] = SumY = 1/Abar           dimensionless (HYBRID_EOS only)
 //                4. The thermodynamic variables returned in Out[] are specified in In_Int[]:
 //                   --> In_Int[ 0] = number of thermodynamic variables retrieved from the nuclear EoS table
 //                       In_Int[>0] = indices of thermodynamic variables in the nuclear EoS table
@@ -756,6 +871,9 @@ static void EoS_General_Nuclear( const int Mode, real Out[], const real In_Flt[]
    const real sEint2Code  = AuxArray_Flt[NUC_AUX_VSQR2CODE ];
    const real Kelvin2MeV  = AuxArray_Flt[NUC_AUX_KELVIN2MEV];
    const real MeV2Kelvin  = AuxArray_Flt[NUC_AUX_MEV2KELVIN];
+#  ifdef HYBRID_EOS
+   const real Dens_Trans  = AuxArray_Flt[NUC_AUX_DENS_TRANS];
+#  endif
 
    const int  NRho        = AuxArray_Int[NUC_AUX_NRHO      ];
    const int  NTorE       = AuxArray_Int[NUC_AUX_NTORE     ];
@@ -795,10 +913,13 @@ static void EoS_General_Nuclear( const int Mode, real Out[], const real In_Flt[]
    const int *TargetIdx    = In_Int+1;
          int  TableIdx_Aux = NULL_INT;
          int  Err          = NULL_INT;
-         real TmpIn[3];
+         real TmpIn[4];
 
    TmpIn[0] = Dens_CGS;
    TmpIn[2] = Ye;
+#  ifdef HYBRID_EOS
+   TmpIn[3] = In_Flt[4];
+#  endif
 
 // set up the initial guess of temperature for temperature-based table
 #  ifdef TEMP_IG
@@ -928,12 +1049,24 @@ static void EoS_General_Nuclear( const int Mode, real Out[], const real In_Flt[]
    } // switch ( Mode )
 
 
+#  ifdef HYBRID_EOS
+   if ( Dens_CGS > Dens_Trans )
+#  endif
 // invoke the nuclear EoS driver
    nuc_eos_C_short( Out, TmpIn, NTarget, TargetIdx,
                     EnergyShift, Temp_IG_MeV, NRho, NTorE, NYe, NRho_Mode, NMode, NYe_Mode,
                     (real*)Table[NUC_TAB_ALL], (real*)Table[NUC_TAB_ALL_MODE], (real*)Table[NUC_TAB_RHO], (real*)Table[NUC_TAB_TORE], (real*)Table[NUC_TAB_YE],
                     (real*)Table[NUC_TAB_RHO_MODE], (real*)Table[TableIdx_Aux], (real*)Table[NUC_TAB_YE_MODE],
                     Int_Aux, Int_Main, Mode, &Err, Tolerance );
+
+#  ifdef HYBRID_EOS
+   else
+   {
+
+      Hybrid_eos( Out, TmpIn, NTarget, TargetIdx, Temp_IG_MeV, AuxArray_Flt, AuxArray_Int, Table,
+                  Mode, &Err, Tolerance );
+   }
+#  endif
 
 // trigger a *hard failure* if the EoS driver fails
    if ( Err )   for (int i=0; i<NTarget+1; i++)   Out[i] = NAN;
@@ -1170,6 +1303,10 @@ void EoS_Init_Nuclear()
 
 
    nuc_eos_C_ReadTable( NUC_TABLE );
+#  ifdef HYBRID_EOS
+   Helm_eos_ReadTable( HELM_TABLE );
+   Hybrid_eos_Init();
+#  endif
 
    EoS_SetAuxArray_Nuclear( EoS_AuxArray_Flt, EoS_AuxArray_Int );
    EoS_SetCPUFunc_Nuclear( EoS_DensEint2Pres_CPUPtr, EoS_DensPres2Eint_CPUPtr,

@@ -288,9 +288,13 @@ MOLECULAR_WEIGHT              0.6         # mean molecular weight [0.6]
 MU_NORM                      -1.0         # normalization of MOLECULAR_WEIGHT (<0=m_H, 0=amu, >0=input manually) [-1.0]
 ISO_TEMP                      1.0e4       # isothermal temperature in kelvin ##EOS_ISOTHERMAL ONLY##
 NUC_TABLE                     LS220_eps.h5   # nuclear EoS table ##EOS_NUCLEAR ONLY##
-HELM_TABLE                    helm_table.dat # Helmholtz EoS table ##EOS_HELMHOLTZ ONLY##
-HELM_IMAX                     541         # number of density points in HELM_TABLE [541] ##EOS_HELMHOLTZ ONLY##
-HELM_JMAX                     201         # number of temperature points in HELM_TABLE [201] ##EOS_HELMHOLTZ ONLY##
+HELM_TABLE                    helm_table.dat # Helmholtz EoS table ##EOS_HELMHOLTZ/HYBRID_EOS ONLY##
+HELM_IMAX                     541         # number of density points in HELM_TABLE [541] ##EOS_HELMHOLTZ/HYBRID_EOS ONLY##
+HELM_JMAX                     201         # number of temperature points in HELM_TABLE [201] ##EOS_HELMHOLTZ/HYBRID_EOS ONLY##
+HELM_DENS_TRANS               5.0e6       # density in g/cm^3 above which the nuclear EoS is used (free-energy blend down to HELM_DENS_STOP) [5.0e6] ##HYBRID_EOS ONLY##
+HELM_DENS_STOP                5.0e5       # density in g/cm^3 below which the Helmholtz EoS is used if T < HELM_TEMP_STOP (<HELM_DENS_TRANS) [5.0e5] ##HYBRID_EOS ONLY##
+HELM_TEMP_TRANS               0.4         # temperature in MeV above which the nuclear EoS is used (free-energy blend down to HELM_TEMP_STOP) [0.4] ##HYBRID_EOS ONLY##
+HELM_TEMP_STOP                0.2         # temperature in MeV below which the Helmholtz EoS is used if rho < HELM_DENS_STOP (<HELM_TEMP_TRANS) [0.2] ##HYBRID_EOS ONLY##
 MINMOD_COEFF                  1.5         # coefficient of the generalized MinMod limiter (1.0~2.0) [1.5]
 MINMOD_MAX_ITER               0           # maximum number of iterations to reduce MINMOD_COEFF when data reconstruction fails (0=off) [0]
 OPT__LR_LIMITER              -1           # slope limiter of data reconstruction in the MHM/MHM_RP/CTU schemes:

@@ -180,12 +180,15 @@ static void Src_Lightbulb( real fluid[], const real B[],
    const int  NTarget = 3;
 #  endif
          int  In_Int[NTarget+1];
-         real In_Flt[4], Out[NTarget+1];
+         real In_Flt[5], Out[NTarget+1];
 
    In_Flt[0] = Dens_Code;
    In_Flt[1] = Eint_Code;
    In_Flt[2] = Ye;
    In_Flt[3] = Temp_IG_Kelv;
+#  ifdef HYBRID_EOS
+   In_Flt[4] = fluid[SUMY] / fluid[DENS];
+#  endif
 
    In_Int[0] = NTarget;
    In_Int[1] = NUC_VAR_IDX_XN;
