@@ -51,7 +51,7 @@ struct EoS_t
 #  endif
 
 // table pointers
-   real **Table;
+   void **Table;
 #  endif
 
 }; // struct EoS_t
